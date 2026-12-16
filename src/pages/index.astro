@@ -22,7 +22,7 @@ const year = new Date().getFullYear();
 			<p class="label">KROVOPOKRIVANJE · ZAŠTITA · PRECIZNOST · POUZDANOST</p>
 			<h1>Nova web stranica <span>uskoro.</span></h1>
 			<p class="lead">
-				Radimo na novoj stranici. Do tada smo vam dostupni telefonom i e-mailom za upite,
+				Radimo na novoj stranici. Do tada smo vam dostupni telefonom i <span class="nowrap">e-mailom</span> za upite,
 				pregled krova i ponude.
 			</p>
 			<p class="lead de" lang="de">Unsere neue Website ist bald online. Wir sind telefonisch und per E-Mail für Sie da.</p>
@@ -51,6 +51,10 @@ const year = new Date().getFullYear();
 </Layout>
 
 <style>
+	.nowrap {
+		white-space: nowrap;
+	}
+
 	.page {
 		position: relative;
 		min-height: 100vh;
@@ -61,7 +65,7 @@ const year = new Date().getFullYear();
 		gap: 3rem;
 		padding: clamp(1.5rem, 4vw, 3.5rem);
 		overflow: hidden;
-		border-top: 6px solid var(--yellow);
+		border-top: 6px solid var(--color-brand-yellow);
 	}
 
 	.mark {
@@ -69,7 +73,7 @@ const year = new Date().getFullYear();
 		right: -6vw;
 		bottom: -4vw;
 		width: min(78vw, 980px);
-		fill: var(--yellow);
+		fill: var(--color-brand-yellow);
 		opacity: 0.07;
 		pointer-events: none;
 	}
@@ -94,21 +98,21 @@ const year = new Date().getFullYear();
 		font-size: 0.75rem;
 		line-height: 1.4;
 		letter-spacing: 0.14em;
-		color: var(--muted);
+		color: var(--color-text-muted);
 	}
 
 	.status {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.6rem;
-		color: var(--yellow);
+		color: var(--color-brand-yellow);
 		font-weight: 500;
 	}
 
 	.dot {
 		width: 8px;
 		height: 8px;
-		background: var(--yellow);
+		background: var(--color-brand-yellow);
 		animation: pulse 1.8s ease-in-out infinite;
 	}
 
@@ -125,7 +129,7 @@ const year = new Date().getFullYear();
 	}
 
 	.hero > .label {
-		color: var(--yellow);
+		color: var(--color-brand-yellow);
 		margin: 0 0 1.25rem;
 	}
 
@@ -136,10 +140,11 @@ const year = new Date().getFullYear();
 		font-size: clamp(2.75rem, 9vw, 6.5rem);
 		line-height: 0.95;
 		letter-spacing: -0.02em;
+		text-wrap: wrap;
 	}
 
 	h1 span {
-		color: var(--yellow);
+		color: var(--color-brand-yellow);
 	}
 
 	.lead {
@@ -148,12 +153,13 @@ const year = new Date().getFullYear();
 		font-size: clamp(1rem, 1.6vw, 1.2rem);
 		line-height: 1.6;
 		color: #d4d4d4;
+		text-wrap: wrap;
 	}
 
 	.lead.de {
 		margin-top: 0.75rem;
 		font-size: 0.95rem;
-		color: var(--muted);
+		color: var(--color-text-muted);
 	}
 
 	.contacts {
@@ -171,9 +177,9 @@ const year = new Date().getFullYear();
 		flex-direction: column;
 		gap: 0.35rem;
 		padding: 1.1rem 1.5rem 1.2rem;
-		background: var(--graphite);
-		border-top: 4px solid var(--yellow);
-		color: var(--white);
+		background: var(--color-brand-graphite);
+		border-top: 4px solid var(--color-brand-yellow);
+		color: var(--color-white);
 		text-decoration: none;
 		transition: background 0.2s, color 0.2s;
 	}
@@ -185,29 +191,29 @@ const year = new Date().getFullYear();
 
 	.contact:hover,
 	.contact:focus-visible {
-		background: var(--yellow);
-		color: var(--black);
+		background: var(--color-brand-yellow);
+		color: var(--color-brand-black);
 		outline: none;
 	}
 
 	.contact:hover .label,
 	.contact:focus-visible .label {
-		color: var(--black);
+		color: var(--color-brand-black);
 	}
 
 	.urgent {
 		margin: 1.5rem 0 0;
 		font-size: 0.95rem;
 		line-height: 1.6;
-		color: var(--muted);
+		color: var(--color-text-muted);
 	}
 
 	.urgent strong {
-		color: var(--white);
+		color: var(--color-white);
 	}
 
 	.urgent a {
-		color: var(--yellow);
+		color: var(--color-brand-yellow);
 	}
 
 	@media (max-width: 560px) {

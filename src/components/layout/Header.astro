@@ -1,0 +1,224 @@
+---
+import { contact, routes } from '../../config/site.js';
+import { headerContent, languages } from '../../i18n/header.js';
+
+const { lang = 'hr' } = Astro.props;
+const t = headerContent[lang];
+---
+
+<a class="skip-link" href="#main">{t.skip}</a>
+
+<header class="header" data-site-header>
+	<div class="container-wide bar">
+		<a class="home" href={routes[lang].home} aria-label={t.home}>
+			<img src="/dachwerk-logo-primary.svg" alt="" width="1048" height="165" />
+		</a>
+
+		<nav class="nav" aria-label={t.nav}>
+			{t.links.map((link) => <a href={link.href}>{link.label}</a>)}
+		</nav>
+
+		<div class="actions">
+			<nav class="languages" aria-label={t.language}>
+				{
+					languages.map(({ code, label, name, href }) => (
+						<a href={href} lang={code} hreflang={code} aria-label={`${label} – ${name}`} aria-current={code === lang ? 'page' : undefined}>
+							{label}
+						</a>
+					))
+				}
+			</nav>
+			<a class="button button--outline-light button--small phone" href={contact.phoneHref}>{contact.phone}</a>
+			<button class="toggle" type="button" popovertarget="mobile-menu" aria-label={t.menu}>
+				<span></span><span></span>
+			</button>
+		</div>
+	</div>
+
+	<!-- Native popover: Escape, outside click and focus handling without JavaScript. -->
+	<nav class="menu theme-dark" id="mobile-menu" popover aria-label={t.nav}>
+		{t.links.map((link) => <a href={link.href}>{link.label}</a>)}
+		<a class="button button--large menu-phone" href={contact.phoneHref}>{contact.phone}</a>
+	</nav>
+</header>
+
+<style>
+	.header {
+		--header-height: 5.5rem;
+		position: absolute;
+		z-index: var(--z-raised);
+		inset: 0 0 auto;
+		width: 100%; /* explicit, so the header keeps its width while it is pinned */
+		color: var(--color-text-on-dark);
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-12);
+		height: var(--header-height);
+	}
+
+	.home img {
+		width: 12rem;
+	}
+
+	.nav,
+	.actions,
+	.languages {
+		display: flex;
+		align-items: center;
+	}
+
+	.nav {
+		gap: var(--space-8);
+		margin-inline-start: auto;
+	}
+
+	.nav a {
+		position: relative;
+		padding-block: var(--space-3);
+		font-size: var(--text-sm);
+		font-weight: var(--font-weight-semibold);
+		text-decoration: none;
+	}
+
+	.nav a::after {
+		position: absolute;
+		inset: auto 0 var(--space-2);
+		height: var(--border-width-strong);
+		background: var(--color-accent);
+		content: '';
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--duration-normal) var(--ease-standard);
+	}
+
+	.nav a:hover::after,
+	.nav a:focus-visible::after {
+		transform: scaleX(1);
+	}
+
+	.actions {
+		gap: var(--space-6);
+	}
+
+	.languages a {
+		display: grid;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		place-items: center;
+		color: var(--color-text-on-dark-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.languages a:hover {
+		color: var(--color-white);
+	}
+
+	.languages a[aria-current] {
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-decoration-thickness: var(--border-width-strong);
+		text-underline-offset: 0.5em;
+	}
+
+	.phone {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.toggle {
+		display: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		place-content: center;
+		gap: var(--space-2);
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+
+	.toggle span {
+		width: 1.75rem;
+		height: var(--border-width-strong);
+		background: var(--color-white);
+		transition: transform var(--duration-normal) var(--ease-standard);
+	}
+
+	.header:has(.menu:popover-open) .toggle span:first-child {
+		transform: translateY(5px) rotate(45deg);
+	}
+
+	.header:has(.menu:popover-open) .toggle span:last-child {
+		transform: translateY(-5px) rotate(-45deg);
+	}
+
+	.menu {
+		position: fixed;
+		inset: var(--header-height) 0 auto;
+		width: 100%;
+		max-width: none;
+		margin: 0;
+		padding: var(--space-4) var(--container-gutter) var(--space-8);
+		border: 0;
+		border-block: var(--border-width) solid var(--color-border);
+		background: var(--color-page);
+		color: var(--color-text);
+	}
+
+	.menu a:not(.button) {
+		display: block;
+		padding-block: var(--space-4);
+		border-bottom: var(--border-width) solid var(--color-border);
+		font-size: var(--text-2xl);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		text-decoration: none;
+	}
+
+	.menu .menu-phone {
+		width: 100%;
+		margin-top: var(--space-6);
+		color: var(--color-on-accent);
+	}
+
+	@media (max-width: 900px) {
+		.header {
+			--header-height: 4.5rem;
+		}
+
+		.bar {
+			justify-content: space-between;
+			gap: var(--space-4);
+		}
+
+		.home img {
+			width: 10rem;
+		}
+
+		.nav,
+		.phone {
+			display: none;
+		}
+
+		.actions {
+			gap: var(--space-2);
+		}
+
+		.toggle {
+			display: grid;
+			margin-inline-end: calc(-1 * var(--space-2));
+		}
+	}
+
+	@media (min-width: 901px) {
+		.menu {
+			display: none;
+		}
+	}
+</style>

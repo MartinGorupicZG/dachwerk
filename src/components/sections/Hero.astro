@@ -1,0 +1,397 @@
+---
+import { Picture } from 'astro:assets';
+import { heroMedia } from '../../config/hero-media.js';
+import { heroContent } from '../../i18n/hero.js';
+
+const { lang = 'hr', media = heroMedia } = Astro.props;
+const t = heroContent[lang];
+
+/* Frame geometry, inspired by the Versatz symbol: two planes at 45°, open ridge.
+   Every diagonal moves the same distance in x and y; keep it that way when editing. */
+const frame = {
+	width: 1308,
+	height: 788,
+	planes: 'M788 0V380L380 788H0Z M843 93L1308 558V788H1058L843 573Z',
+};
+---
+
+<section class="hero section--dark" data-hero>
+	<div class="container-wide">
+		<div class="content">
+			<p class="eyebrow enter">{t.eyebrow}</p>
+			<h1 class="enter">
+				{t.title.map((line) => <><span class:list={['line', { accent: line.accent }]}>{line.text}</span>{' '}</>)}
+			</h1>
+			<p class="text enter">{t.text}</p>
+			<div class="cluster ctas enter">
+				<a class="button button--large" href={t.primary.href}>{t.primary.label}</a>
+				<a class="button button--outline-light button--large" href={t.secondary.href}>{t.secondary.label}</a>
+			</div>
+		</div>
+	</div>
+
+	<div class="visual" data-hero-visual>
+		<div class="window">
+			<div class="stage">
+				<!-- The frame stays still; only the photo inside it moves on scroll. -->
+				<div class="frame" style={`--position: ${media.position}; --light: ${media.light}; --sky: ${media.sky}`}>
+					<div class="drift" data-hero-drift>
+						<div class="photo" data-hero-photo>
+							<Picture
+								src={media.src}
+								alt={media.alt[lang]}
+								formats={['avif', 'webp']}
+								fallbackFormat="webp"
+								widths={[640, 960, 1280, media.src.width]}
+								sizes="(max-width: 900px) 204vw, 106vw"
+								quality="high"
+								loading="eager"
+								fetchpriority="high"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Page-coloured cover with two openings. It reaches past the photo on every
+		     side, so no edge of the moving photo can show outside the planes. -->
+		<svg class="stage overlay" viewBox={`0 0 ${frame.width} ${frame.height}`} aria-hidden="true">
+			<path class="cover" fill-rule="evenodd" d={`M-400 -20H${frame.width + 20}V${frame.height + 20}H-400Z ${frame.planes}`} />
+			<!-- Outline of both planes; empty until the script draws it on scroll. -->
+			<path class="outline" data-hero-outline="left" pathLength="1000" />
+			<path class="outline" data-hero-outline="right" pathLength="1000" />
+		</svg>
+	</div>
+</section>
+
+<script>
+	/* Entrance is CSS only. GSAP drives what happens on scroll:
+	   1. the hero is pinned while a hairline draws itself around both planes and
+	      the photo drifts down the 45° slope behind them;
+	   2. the pin lets go once the line is complete;
+	   3. from there the photo travels much slower than its frame (parallax). */
+	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+
+	const start = async () => {
+		const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+		gsap.registerPlugin(ScrollTrigger);
+
+		/* The middle of the screen cuts the long plane, so its outline depends on the
+		   window size. Same coordinates as frame.planes; edges that touch the window
+		   border are inset by half the line width to keep the whole line visible. */
+		const STROKE = { desktop: 10, tablet: 6, mobile: 4 }; // px
+		const hero = document.querySelector('[data-hero]');
+		const visual = hero.querySelector('[data-hero-visual]');
+		const [left, right] = ['left', 'right'].map((side) => visual.querySelector(`[data-hero-outline="${side}"]`));
+
+		const setOutline = () => {
+			const unit = 788 / visual.clientHeight;
+			const width = window.innerWidth;
+			const stroke = unit * (width <= 680 ? STROKE.mobile : width <= 900 ? STROKE.tablet : STROKE.desktop);
+			const inset = stroke / 2;
+			const cut = Math.max(1308 - visual.clientWidth * unit, 0) + inset;
+			const bottom = 788 - inset;
+			const edge = 1308 - inset;
+			const foot = cut + bottom > 1168 ? `L${cut} ${1168 - cut}` : `L${cut} ${bottom}H${1168 - bottom}`;
+
+			left.setAttribute('d', `M788 0L${cut} ${788 - cut}${foot}L788 380Z`);
+			right.setAttribute('d', `M843 93L${edge} ${edge - 750}V${bottom}H${bottom + 270}L843 573Z`);
+			/* Set directly because GSAP rounds pixel values. */
+			for (const path of [left, right]) path.style.strokeWidth = stroke;
+		};
+		setOutline();
+		ScrollTrigger.addEventListener('refreshInit', setOutline);
+
+		/* Scroll positions in px. Assumes the hero is the first thing on the page. */
+		const PIN_LENGTH = 0.6; // of the screen height
+		const PARALLAX = 0.6; // share of the scroll by which the photo lags behind
+		/* Drift while pinned, in frame units on both axes. It runs parallel to the
+		   right-hand plane, so the DACHWERK sign stays whole the entire time. The
+		   start value matches the CSS transform of .drift. */
+		const DRIFT = { from: -40, to: 115 };
+
+		const measure = () => {
+			const screen = window.innerHeight;
+			const top = visual.offsetTop;
+			/* A photo taller than the screen (phone on its side) is never pinned. */
+			const pinned = visual.offsetHeight <= screen;
+			/* Taller heroes scroll to their end first, so the whole photo is in view. */
+			const pinStart = pinned ? Math.max(0, hero.offsetHeight - screen) : Math.max(0, top - 0.3 * screen);
+			const pinLength = PIN_LENGTH * screen;
+			const release = pinned ? pinStart + pinLength : pinStart;
+			const parallaxEnd = release + hero.offsetHeight - pinStart;
+			return {
+				pinned,
+				pinStart,
+				release,
+				/* Without a pin the line gets a longer stretch of scroll to draw itself. */
+				drawEnd: pinned ? release : pinStart + pinLength / 0.7,
+				parallaxEnd,
+				/* Capped by the photo height, so small photos on phones keep the house in view. */
+				travel: Math.min(PARALLAX * (parallaxEnd - release), 0.75 * visual.offsetHeight),
+			};
+		};
+
+		gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+			/* The header is a sibling above the hero; hold it in place together with it. */
+			for (const [element, pinSpacing] of [[hero, true], [document.querySelector('[data-site-header]'), false]]) {
+				if (!element) continue;
+				ScrollTrigger.create({
+					trigger: hero,
+					pin: element,
+					pinSpacing,
+					start: () => measure().pinStart,
+					end: () => measure().release,
+					invalidateOnRefresh: true,
+				});
+			}
+
+			/* pathLength is 1000 rather than 1 because GSAP rounds pixel values. */
+			gsap
+				.timeline({
+					defaults: { ease: 'none' },
+					scrollTrigger: {
+						trigger: hero,
+						start: () => measure().pinStart,
+						end: () => measure().drawEnd,
+						scrub: true,
+					},
+				})
+				.fromTo([left, right], { strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 1 }, 0)
+				.fromTo([left, right], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, 0)
+				/* A dashed line has no joint where it closes; drop the dash for a sharp ridge. */
+				.set([left, right], { strokeDasharray: 'none' }, 1);
+
+			const drift = (units) => () => (units * visual.clientHeight) / 788;
+			gsap.fromTo(
+				'[data-hero-drift]',
+				{ x: drift(DRIFT.from), y: drift(DRIFT.from) },
+				{
+					x: drift(DRIFT.to),
+					y: drift(DRIFT.to),
+					ease: 'none',
+					scrollTrigger: {
+						trigger: hero,
+						start: () => measure().pinStart,
+						end: () => (measure().pinned ? measure().release : measure().drawEnd),
+						scrub: 0.4,
+						invalidateOnRefresh: true,
+					},
+				},
+			);
+
+			gsap.to('[data-hero-photo]', {
+				y: () => measure().travel,
+				ease: 'none',
+				scrollTrigger: {
+					trigger: hero,
+					start: () => measure().release,
+					end: () => measure().parallaxEnd,
+					scrub: 0.4,
+					invalidateOnRefresh: true,
+				},
+			});
+		});
+
+		/* The pin makes the page longer; correct links that open at an anchor. */
+		if (window.location.hash) {
+			ScrollTrigger.refresh();
+			document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+		}
+	};
+
+	if (motion.matches) start();
+	else motion.addEventListener('change', start, { once: true });
+</script>
+
+<style>
+	.hero {
+		--hero-header: 5.5rem;
+		--color-focus: var(--color-accent);
+		position: relative;
+		display: grid;
+		min-height: 100vh;
+		min-height: 100svh;
+		align-items: center;
+		padding-block: var(--hero-header) var(--space-12);
+		overflow: clip;
+	}
+
+	.content {
+		position: relative;
+		z-index: 1;
+	}
+
+	h1 {
+		margin-top: var(--space-6);
+		font-size: var(--text-display);
+		word-spacing: 0.06em;
+	}
+
+	.line {
+		display: block;
+		white-space: nowrap;
+	}
+
+	.accent {
+		color: var(--color-accent);
+	}
+
+	.text {
+		max-width: min(48ch, 40vw);
+		margin-top: var(--space-8);
+		color: var(--color-text-on-dark-muted);
+		font-size: var(--text-lg);
+	}
+
+	.ctas {
+		max-width: 40vw;
+		margin-top: var(--space-10);
+	}
+
+	/* Window onto the stage: always the right half of the screen and about 80svh high.
+	   On narrow desktops the height follows the width so the left plane stays visible. */
+	.visual {
+		position: absolute;
+		right: 0;
+		bottom: 5svh;
+		width: 50vw;
+		height: min(80svh, 49.25vw);
+	}
+
+	.window {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+	}
+
+	/* Full geometry at a fixed ratio (45° stays 45°), anchored right. The window cuts
+	   the long plane and its lines wherever the middle of the screen is. */
+	.stage {
+		position: absolute;
+		inset-block: 0;
+		right: 0;
+		aspect-ratio: 1308 / 788;
+	}
+
+	.frame {
+		position: relative;
+		height: 100%;
+		background: var(--sky);
+	}
+
+	/* The whole photo (1672 × 941) at frame scale. It reaches past the frame on
+	   every side but the top, which leaves room to move. */
+	.drift {
+		position: absolute;
+		inset: -1.52% -8.56% -17.9% -19.27%;
+		will-change: transform;
+	}
+
+	.photo {
+		height: 100%;
+		will-change: transform;
+	}
+
+	.photo :global(picture) {
+		height: 100%;
+	}
+
+	.photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: var(--position);
+		filter: brightness(var(--light));
+		/* Blends the top edge into --sky once the photo has moved down. */
+		mask-image: linear-gradient(transparent, black 4%);
+	}
+
+	.overlay {
+		max-width: none;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.cover {
+		fill: var(--color-brand-black);
+	}
+
+	.outline {
+		visibility: hidden;
+		fill: none;
+		stroke: var(--color-accent);
+		stroke-dasharray: 1000;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.enter {
+			animation: rise 700ms var(--ease-standard) both;
+		}
+
+		.enter:nth-child(2) { animation-delay: 80ms; }
+		.enter:nth-child(3) { animation-delay: 180ms; }
+		.enter:nth-child(4) { animation-delay: 280ms; }
+
+		/* First scroll position: 40 frame units up and left, see DRIFT in the script. */
+		.drift {
+			transform: translate(-2.39%, -4.25%);
+		}
+
+		.frame {
+			animation: fade 900ms ease-out 100ms both;
+		}
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(1.25rem);
+		}
+	}
+
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (max-width: 900px) {
+		.hero {
+			--hero-header: 4.5rem;
+			min-height: 0;
+			gap: var(--space-12);
+			padding-block: calc(var(--hero-header) + var(--space-10)) 0;
+		}
+
+		h1 {
+			font-size: var(--text-6xl);
+		}
+
+		.text,
+		.ctas {
+			max-width: 48ch;
+		}
+
+		.visual {
+			position: relative;
+			width: 100%;
+			bottom: auto;
+			height: auto;
+			margin-bottom: 5svh;
+			aspect-ratio: 820 / 788;
+		}
+	}
+
+	@media (max-width: 680px) {
+		h1 {
+			font-size: var(--text-5xl);
+		}
+
+		.ctas .button {
+			flex: 1 1 14rem;
+		}
+	}
+</style>

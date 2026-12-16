@@ -1,0 +1,94 @@
+---
+import { servicesContent } from '../../i18n/services.js';
+
+const { lang = 'hr' } = Astro.props;
+const t = servicesContent[lang];
+---
+
+<section class="services section section--dark" id={t.id} aria-labelledby={`${t.id}-title`}>
+	<div class="container-wide layout">
+		<div class="intro">
+			<p class="eyebrow">{t.eyebrow}</p>
+			<h2 id={`${t.id}-title`}>{t.title}</h2>
+		</div>
+		<ul role="list">
+			{
+				t.items.map((item) => (
+					<li>
+						<h3>{item.title}</h3>
+						<p>{item.text}</p>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>
+
+<style>
+	/* Continues the black of the hero for at least one and a half screens. */
+	.services {
+		display: grid;
+		min-height: 150svh;
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: var(--space-12) var(--space-16);
+	}
+
+	/* Stays in view while the list scrolls past. */
+	.intro {
+		position: sticky;
+		top: var(--section-space);
+		align-self: start;
+	}
+
+	/* The rows share the full height of the section. */
+	ul {
+		display: grid;
+		grid-auto-rows: 1fr;
+	}
+
+	h2 {
+		max-width: 12ch;
+		margin-top: var(--space-5);
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: baseline;
+		align-content: start;
+		gap: var(--space-2) var(--space-8);
+		padding-block: var(--space-10);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	li:last-child {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	li p {
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	@media (max-width: 900px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
+		}
+
+		.intro {
+			position: static;
+		}
+	}
+
+	@media (max-width: 680px) {
+		li {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block: var(--space-6);
+		}
+	}
+</style>

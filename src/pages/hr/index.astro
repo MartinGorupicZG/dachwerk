@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/layout/Header.astro';
+import Hero from '../../components/sections/Hero.astro';
+import Services from '../../components/sections/Services.astro';
+import { routes } from '../../config/site.js';
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout
+	lang="hr"
+	title="DACHWERK – krovovi, hidroizolacija i limarija"
+	description="Rješenja za ravne i kose krovove, hidroizolaciju i limarske radove."
+	alternates={{ hr: routes.hr.home, de: routes.de.home }}
+	noindex
+>
+	<Header lang="hr" />
+	<main id="main">
+		<Hero lang="hr" />
+		<Services lang="hr" />
+	</main>
+</Layout>

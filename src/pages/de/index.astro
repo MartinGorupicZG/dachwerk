@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/layout/Header.astro';
+import Hero from '../../components/sections/Hero.astro';
+import Services from '../../components/sections/Services.astro';
+import { routes } from '../../config/site.js';
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout
+	lang="de"
+	title="DACHWERK – Dächer, Abdichtung und Spenglerarbeiten"
+	description="Lösungen für Flach- und Steildächer, Abdichtungen und Spenglerarbeiten."
+	alternates={{ hr: routes.hr.home, de: routes.de.home }}
+	noindex
+>
+	<Header lang="de" />
+	<main id="main">
+		<Hero lang="de" />
+		<Services lang="de" />
+	</main>
+</Layout>
