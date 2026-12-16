@@ -1,0 +1,94 @@
+---
+/* Section through a house, drawn at 1360 × 640 units. Both roof slopes are 45°.
+   data-part groups belong to a service, data-layer groups can be chosen one by one. */
+
+/* Battens along the right slope; the left one is mirrored around x = 480. */
+const battens = Array.from({ length: 11 }, (_, i) => ({ x: 490 + i * 18.4, y: 200 + i * 18.4 }));
+/* Insulation is drawn as the usual zigzag. */
+const zigzag = (length, step, height) =>
+	Array.from({ length: Math.floor(length / step) + 1 }, (_, i) => `${i ? 'L' : 'M'}${i * step} ${i % 2 ? 0 : height}`).join('');
+---
+
+<g class="house">
+	<!-- Ground and walls -->
+	<g class="base">
+		<path class="strong" d="M60 600H1300" />
+		<path d="M300 410V600M324 434V600M636 434V600M660 410V600" />
+		<path d="M1060 502V600M1084 430V600" />
+		<!-- Floor between the storeys, windows, door -->
+		<path d="M324 492H636M324 506H636" />
+		<path d="M400 600V528H444V600M500 572V530H584V572ZM542 530V572" />
+		<path d="M438 440V396H522V440ZM480 396V440" />
+		<path d="M760 600V524H980V600M833 524V600M906 524V600" />
+		<!-- Chimney -->
+		<path d="M380 280V196H410V250M374 188H416V196H374Z" />
+	</g>
+
+	<path class="base" d="M855 485V418H865V485" />
+
+	<!-- --from is where a layer arrives from when it is added, in drawing units. -->
+	<!-- Pitched roof, from the covering inwards -->
+	<g data-part="pitched">
+		{
+			['', 'matrix(-1 0 0 1 960 0)'].map((transform) => (
+				<g transform={transform || undefined}>
+					<g data-layer="covering" style="--from: 22px, -22px">
+						<path class="layer" d="M480 180L690 390" />
+					</g>
+					<g data-layer="battens" style="--from: 18px, -18px">
+						{battens.map(({ x, y }) => (
+							<rect class="solid" x={x - 2.5} y={y - 2.5} width="5" height="5" transform={`rotate(45 ${x} ${y})`} />
+						))}
+					</g>
+					<g data-layer="underlay" style="--from: 14px, -14px">
+						<path class="layer" d="M480 197L690 407" />
+					</g>
+					<g data-layer="insulation" style="--from: -14px, 14px">
+						<path class="thin" transform="translate(484 205) rotate(45)" d={zigzag(288, 8, 15)} />
+						<path d="M480 202L690 412M480 224L690 434" />
+					</g>
+					<g data-layer="lining" style="--from: -20px, 20px">
+						<path class="layer" d="M480 230L690 440" />
+					</g>
+				</g>
+			))
+		}
+	</g>
+
+	<!-- Flat roof, from the top down; the membrane includes its upstands and pipe collar -->
+	<g data-part="flat">
+		<g data-layer="finish" style="--from: 0px, -24px">
+			<path class="gravel" d="M672 452H853M870 452H1052" />
+		</g>
+		<g data-layer="membrane" style="--from: 0px, -20px">
+			<path class="layer" d="M664 428V452Q664 457 669 457H853V440M867 440V457H1051Q1056 457 1056 452V432" />
+		</g>
+		<g data-layer="insulation" style="--from: 0px, -16px">
+			<path class="thin" transform="translate(664 461)" d={zigzag(392, 8, 18)} />
+			<path d="M660 460H1060V480H660Z" />
+		</g>
+		<g data-layer="vapour" style="--from: 0px, 12px">
+			<path class="layer" d="M660 482.500H1060" />
+		</g>
+		<g data-layer="structure" style="--from: 0px, 20px">
+			<path class="slab" d="M660 485H1060V502H660Z" />
+		</g>
+	</g>
+
+	<!-- Sheet metal -->
+	<g data-part="metalwork">
+		<g data-layer="chimney" style="--from: 0px, -16px">
+			<path class="layer" d="M376 268V284L366 294M414 240V246L424 236" />
+		</g>
+		<g data-layer="eaves" style="--from: -14px, -14px">
+			<path class="layer" d="M282 378L268 389V396M678 378L692 389V396" />
+			<path class="layer" d="M466 192L480 178L494 192M1052 436V429H1092V438" />
+		</g>
+		<g data-layer="gutter" style="--from: -18px, 0px">
+			<path class="layer" d="M251 392A9 9 0 0 0 269 392M691 392A9 9 0 0 0 709 392" />
+		</g>
+		<g data-layer="downpipe" style="--from: -18px, 0px">
+			<path class="layer" d="M260 401V450L290 474V588L280 598" />
+		</g>
+	</g>
+</g>

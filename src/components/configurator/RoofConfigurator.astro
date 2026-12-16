@@ -1,0 +1,951 @@
+---
+import HouseSection from '../graphics/HouseSection.astro';
+import { servicesContent } from '../../i18n/services.js';
+import { stage, views } from '../../config/house-drawing.js';
+import { layerPrices } from '../../config/pricing.js';
+
+/* House drawing with three steps: pick a service, pick its layers, estimate the price. */
+const { lang = 'hr' } = Astro.props;
+const t = servicesContent[lang];
+const letter = (index) => String.fromCharCode(65 + index);
+const price = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'hr-HR', { maximumFractionDigits: 2 });
+const number = (index) => String(index + 1).padStart(2, '0');
+/* Texts the script needs; everything else is rendered here. */
+const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clearAll: t.clearAll };
+---
+
+<div class="configurator" data-configurator data-texts={JSON.stringify(texts)}>
+	<div class="explorer">
+		<div class="stage" data-stage>
+			<svg viewBox={`0 0 ${stage.width} ${stage.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={t.drawing}>
+				<g class="camera" data-camera>
+					<HouseSection />
+					{
+						t.items.map(({ id, layers }) => (
+							<g class="leaders" data-labels={id}>
+								{layers.map((layer) => {
+									const [x, y, toX, toY] = views[id].markers[layer.id];
+									return (
+										<>
+											<path d={`M${x} ${y}L${toX} ${toY}`} />
+											<circle cx={toX} cy={toY} r="1.1" />
+										</>
+									);
+								})}
+							</g>
+						))
+					}
+				</g>
+			</svg>
+
+			<!-- Shortcuts for the pointer. The list and the checkboxes are the real controls. -->
+			{
+				t.items.map(({ id, title }, index) => (
+					<button class="spot" type="button" tabindex="-1" aria-hidden="true" title={title} data-select={id} data-point={views[id].spot.join()}>
+						{number(index)}
+					</button>
+				))
+			}
+			{
+				t.items.map(({ id, layers }) =>
+					layers.map((layer, index) => (
+						<button
+							class="marker"
+							type="button"
+							tabindex="-1"
+							aria-hidden="true"
+							title={layer.name}
+							data-labels={id}
+							data-toggle={`${id}-${layer.id}`}
+							data-point={views[id].markers[layer.id].slice(0, 2).join()}
+						>
+							{letter(index)}
+						</button>
+					)),
+				)
+			}
+		</div>
+
+		<button class="button button--outline-light button--small reset" type="button" data-reset hidden>{t.reset}</button>
+
+		<div class="panel" id={`${t.id}-detail`}>
+			<!-- Step 2: layers -->
+			{
+				t.items.map((item) => (
+					<fieldset class="step" data-panel={item.id} hidden>
+						<legend>
+							<span class="step-title">{item.title}</span>
+							<span class="step-hint">{item.choose}</span>
+						</legend>
+						<ul class="layers" role="list">
+							{item.layers.map((layer, index) => (
+								<li>
+									<label>
+										<input type="checkbox" id={`${item.id}-${layer.id}`} value={layer.id} />
+										<span class="letter" aria-hidden="true">{letter(index)}</span>
+										<span class="layer-name">{layer.name}</span>
+										<span class="layer-price">{price.format(layerPrices[item.id][layer.id])} €/m²</span>
+										<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500L6.500 12L13 4.500" /></svg>
+									</label>
+								</li>
+							))}
+						</ul>
+						<p class="error" role="alert" data-layers-error hidden>{t.noLayers}</p>
+						<div class="actions">
+							<button class="button" type="button" data-to-price>{t.toPrice}</button>
+							<button class="button button--text" type="button" data-all>{t.selectAll}</button>
+						</div>
+					</fieldset>
+				))
+			}
+
+			<!-- Step 3: price -->
+			<form class="step" data-price novalidate hidden>
+				<button class="button button--text back" type="button" data-back>{t.back}</button>
+				<p class="step-title" tabindex="-1" data-price-title>{t.price.title}</p>
+				<p class="step-hint" data-price-summary></p>
+
+				<fieldset class="mode">
+					<legend>{t.price.mode}</legend>
+					<label><input type="radio" name="mode" value="area" checked /><span>{t.price.area}</span></label>
+					<label><input type="radio" name="mode" value="size" /><span>{t.price.size}</span></label>
+				</fieldset>
+
+				<div class="inputs" data-mode="area">
+					<label class="field">
+						<span class="field__label">{t.price.areaLabel}</span>
+						<input class="input" name="area" type="text" inputmode="decimal" autocomplete="off" placeholder="120" aria-describedby={`${t.id}-error`} />
+					</label>
+				</div>
+				<div class="inputs" data-mode="size" hidden>
+					<label class="field">
+						<span class="field__label">{t.price.lengthLabel}</span>
+						<input class="input" name="roofLength" type="text" inputmode="decimal" autocomplete="off" placeholder="12" aria-describedby={`${t.id}-error`} />
+					</label>
+					<label class="field">
+						<span class="field__label">{t.price.widthLabel}</span>
+						<input class="input" name="roofWidth" type="text" inputmode="decimal" autocomplete="off" placeholder="8" aria-describedby={`${t.id}-error`} />
+					</label>
+					<label class="field" data-slopes>
+						<span class="field__label">{t.price.slopesLabel}</span>
+						<select class="select" name="slopes">
+							<option value="1">1</option>
+							<option value="2" selected>2</option>
+							<option value="4">4</option>
+						</select>
+					</label>
+				</div>
+				<p class="error" id={`${t.id}-error`} role="alert" data-size-error hidden>{t.price.invalid}</p>
+
+				<output class="result" data-result>
+					<span class="result-label">{t.price.total}</span>
+					<strong data-total>—</strong>
+					<span class="sum" data-sum></span>
+				</output>
+				<p class="note">{t.price.note}</p>
+				<button class="button" type="submit">{t.price.send}</button>
+			</form>
+		</div>
+	</div>
+
+	<ul class="list" role="list">
+		{
+			t.items.map((item, index) => (
+				<li data-item={item.id}>
+					<span class="number" aria-hidden="true">{number(index)}</span>
+					<h3>
+						<button type="button" data-select={item.id} aria-expanded="false" aria-controls={`${t.id}-detail`}>
+							{item.title}
+						</button>
+					</h3>
+					<p>{item.text}</p>
+				</li>
+			))
+		}
+	</ul>
+</div>
+
+<script>
+	import { overview, stage as size, views } from '../../config/house-drawing.js';
+	import { layerPrices } from '../../config/pricing.js';
+	import { contact } from '../../config/site.js';
+	import { estimate, isValidSize, parseNumber, roundArea } from '../../utils/roof-estimate.js';
+
+	const root = document.querySelector('[data-configurator]');
+	const one = (selector) => root.querySelector(selector);
+	const all = (selector) => [...root.querySelectorAll(selector)];
+	const { lang, items, mail, selectAll, clearAll } = JSON.parse(root.dataset.texts);
+	const stage = one('[data-stage]');
+	const camera = one('[data-camera]');
+	const panel = one('.panel');
+	const reset = one('[data-reset]');
+	const form = one('[data-price]');
+	const wide = window.matchMedia('(min-width: 901px)');
+
+	const locale = lang === 'de' ? 'de-DE' : 'hr-HR';
+	const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+	const euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+
+	let selected = null; // service id
+	let pricing = false; // step 3 is open
+
+	const panelOf = (id) => one(`[data-panel="${id}"]`);
+	const boxesOf = (id) => [...panelOf(id).querySelectorAll('input')];
+	const chosenLayers = () => {
+		const { layers } = items.find(({ id }) => id === selected);
+		const chosen = boxesOf(selected).filter((box) => box.checked).map((box) => box.value);
+		return layers.filter(({ id }) => chosen.includes(id));
+	};
+
+	const rate = () => chosenLayers().reduce((sum, { id }) => sum + layerPrices[selected][id], 0);
+
+	/* Drawing ------------------------------------------------------------ */
+
+	/* The drawing covers the stage (slice), so on narrow screens its sides are cut. */
+	const render = () => {
+		const { clientWidth: width, clientHeight: height } = stage;
+		const unit = Math.max(width / size.width, height / size.height);
+		/* For the price the camera steps back to show the result on the whole house. */
+		const view = selected && !pricing ? views[selected] : overview;
+		/* On wide screens the panel covers the left part; use the middle of the rest. */
+		const covered = selected && wide.matches ? panel.offsetWidth : 0;
+		const zoom = Math.min(view.zoom, (width - covered) / unit / view.span);
+		const x = size.width / 2 + covered / 2 / unit - zoom * view.focus[0];
+		const y = size.height / 2 - zoom * view.focus[1];
+
+		camera.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+		for (const element of all('[data-point]')) {
+			const [pointX, pointY] = element.dataset.point.split(',').map(Number);
+			element.style.left = `${width / 2 + (x + zoom * pointX - size.width / 2) * unit}px`;
+			element.style.top = `${height / 2 + (y + zoom * pointY - size.height / 2) * unit}px`;
+		}
+	};
+
+	const highlight = (id) => {
+		for (const part of all('[data-part]')) part.classList.toggle('active', part.dataset.part === id);
+	};
+
+	/* Steps -------------------------------------------------------------- */
+
+	const update = () => {
+		root.classList.toggle('zoomed', Boolean(selected));
+		reset.hidden = !selected;
+		highlight(selected);
+		form.hidden = !pricing;
+		for (const element of all('[data-panel]')) element.hidden = pricing || element.dataset.panel !== selected;
+		for (const element of all('[data-labels]')) {
+			element.classList.toggle('visible', !pricing && element.dataset.labels === selected);
+		}
+		for (const element of all('[data-item]')) element.classList.toggle('active', element.dataset.item === selected);
+		for (const element of all('[aria-expanded]')) {
+			element.setAttribute('aria-expanded', element.dataset.select === selected);
+		}
+		render();
+	};
+
+	const showStage = () => {
+		const { top } = stage.getBoundingClientRect();
+		if (top < 0 || top > window.innerHeight / 2) stage.scrollIntoView({ block: 'start' });
+	};
+
+	const select = (id) => {
+		selected = id;
+		pricing = false;
+		update();
+		if (id) showStage();
+	};
+
+	const showHouse = () => {
+		const last = selected;
+		select(null);
+		one(`[aria-expanded][data-select="${last}"]`).focus({ preventScroll: true });
+	};
+
+	for (const button of all('[data-select]')) {
+		const id = button.dataset.select;
+		button.addEventListener('click', () => (id === selected ? showHouse() : select(id)));
+		/* Preview on the whole house before choosing. */
+		for (const type of ['pointerenter', 'focus']) button.addEventListener(type, () => selected || highlight(id));
+		for (const type of ['pointerleave', 'blur']) button.addEventListener(type, () => highlight(selected));
+	}
+	reset.addEventListener('click', showHouse);
+	root.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && selected) showHouse();
+	});
+
+	/* Layers ------------------------------------------------------------- */
+
+	const updateLayers = (id) => {
+		const boxes = boxesOf(id);
+		for (const box of boxes) {
+			for (const layer of all(`[data-part="${id}"] [data-layer="${box.value}"]`)) {
+				layer.classList.toggle('chosen', box.checked);
+			}
+			one(`[data-toggle="${box.id}"]`).classList.toggle('chosen', box.checked);
+		}
+		panelOf(id).querySelector('[data-all]').textContent = boxes.every((box) => box.checked) ? clearAll : selectAll;
+		if (boxes.some((box) => box.checked)) panelOf(id).querySelector('[data-layers-error]').hidden = true;
+	};
+
+	for (const { id } of items) {
+		const step = panelOf(id);
+		step.addEventListener('change', () => updateLayers(id));
+		step.querySelector('[data-all]').addEventListener('click', () => {
+			const boxes = boxesOf(id);
+			const check = !boxes.every((box) => box.checked);
+			for (const box of boxes) box.checked = check;
+			updateLayers(id);
+		});
+		step.querySelector('[data-to-price]').addEventListener('click', () => {
+			const layers = chosenLayers();
+			step.querySelector('[data-layers-error]').hidden = layers.length > 0;
+			if (!layers.length) return;
+			pricing = true;
+			one('[data-slopes]').hidden = id !== 'pitched';
+			one('[data-price-summary]').textContent = layers.map(({ name }) => name).join(', ');
+			update();
+			updatePrice();
+			showStage();
+			one('[data-price-title]').focus({ preventScroll: true });
+		});
+		updateLayers(id); // the browser may restore checkboxes after a reload
+	}
+	for (const marker of all('[data-toggle]')) {
+		marker.addEventListener('click', () => document.getElementById(marker.dataset.toggle).click());
+	}
+	one('[data-back]').addEventListener('click', () => {
+		pricing = false;
+		update();
+		boxesOf(selected)[0].focus({ preventScroll: true });
+	});
+
+	/* Price -------------------------------------------------------------- */
+
+	const mode = () => form.elements.mode.value;
+	const fields = () => (mode() === 'area' ? ['area'] : ['roofLength', 'roofWidth']).map((name) => form.elements[name]);
+	const isValid = (field) => isValidSize(parseNumber(field.value));
+
+	const readArea = () => {
+		if (!fields().every(isValid)) return null;
+		const product = fields().reduce((result, field) => result * parseNumber(field.value), 1);
+		const slopes = mode() === 'size' && selected === 'pitched' ? Number(form.elements.slopes.value) : 1;
+		return roundArea(product * slopes) || null;
+	};
+
+	/* Errors appear when leaving a field or sending, not while typing the first digit. */
+	const showErrors = (checkEmpty) => {
+		const invalid = fields().filter((field) => (field.value.trim() || checkEmpty) && !isValid(field));
+		for (const field of form.querySelectorAll('.input')) field.setAttribute('aria-invalid', invalid.includes(field));
+		one('[data-size-error]').hidden = !invalid.length;
+		return invalid;
+	};
+
+	const updatePrice = () => {
+		for (const group of form.querySelectorAll('[data-mode]')) group.hidden = group.dataset.mode !== mode();
+		const area = readArea();
+		one('[data-total]').textContent = area ? euro.format(estimate(area, rate())) : '—';
+		one('[data-sum]').textContent = `${area ? `${decimal.format(area)} m² × ` : ''}${decimal.format(rate())} €/m²`;
+		if (area) showErrors(false);
+	};
+
+	form.addEventListener('input', updatePrice);
+	form.addEventListener('change', () => {
+		updatePrice();
+		showErrors(false);
+	});
+	form.addEventListener('submit', (event) => {
+		event.preventDefault();
+		const [firstInvalid] = showErrors(true);
+		const area = readArea();
+		if (firstInvalid || !area) return (firstInvalid ?? fields()[0]).focus();
+
+		const { title } = items.find(({ id }) => id === selected);
+		const body = [
+			mail.greeting,
+			'',
+			title,
+			...chosenLayers().map(({ name }) => `- ${name}`),
+			'',
+			`${mail.area}: ${decimal.format(area)} m²`,
+			`${mail.price}: ${euro.format(estimate(area, rate()))}`,
+			'',
+			mail.closing,
+			'',
+		].join('\n');
+		const query = `subject=${encodeURIComponent(`${mail.subject}: ${title}`)}&body=${encodeURIComponent(body.replaceAll('\n', '\r\n'))}`;
+		window.location.href = `mailto:${contact.email}?${query}`;
+	});
+
+	new ResizeObserver(render).observe(stage);
+	update();
+	root.classList.add('ready');
+</script>
+
+<style>
+	.configurator {
+		--camera-ease: cubic-bezier(0.65, 0, 0.2, 1);
+		--color-focus: var(--color-accent);
+		--color-error: #ff9b8a; /* readable on black */
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	/* Drawing ------------------------------------------------------------ */
+	.explorer {
+		position: relative;
+		margin-top: var(--space-8);
+		overflow: hidden;
+	}
+
+	.stage {
+		position: relative;
+		height: 40rem;
+		scroll-margin-top: -4rem;
+		overflow: hidden;
+	}
+
+	.stage svg {
+		width: 100%;
+		height: 100%;
+	}
+
+	.camera {
+		transition: transform 900ms var(--camera-ease);
+	}
+
+	.stage :global(.house path),
+	.stage :global(.house rect) {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5px;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.stage :global(.house .strong),
+	.stage :global(.house .layer) {
+		stroke-width: 2.5px;
+	}
+
+	.stage :global(.house .thin) {
+		stroke-width: 1px;
+		opacity: 0.7;
+	}
+
+	.stage :global(.house .solid) {
+		fill: currentColor;
+		stroke: none;
+	}
+
+	.stage :global(.house .slab) {
+		fill: rgb(255 255 255 / 8%);
+	}
+
+	.stage :global(.house .gravel) {
+		stroke-width: 4px;
+		stroke-dasharray: 0 7;
+		stroke-linecap: round;
+	}
+
+	.stage :global(.house .base),
+	.stage :global(.house [data-part]),
+	.stage :global(.house [data-layer]) {
+		transition:
+			color var(--duration-slow) var(--ease-standard),
+			opacity var(--duration-slow) var(--ease-standard);
+	}
+
+	.stage :global(.house .base) {
+		color: var(--color-gray-500);
+	}
+
+	.stage :global(.house [data-part]) {
+		color: var(--color-white);
+	}
+
+	.stage :global(.house [data-part].active) {
+		color: var(--color-accent);
+	}
+
+	.zoomed .stage :global(.house .base),
+	.zoomed .stage :global(.house [data-part]:not(.active)) {
+		opacity: 0.35;
+	}
+
+	/* Not chosen yet: a faint outline of where the layer belongs. */
+	.zoomed .stage :global(.active [data-layer]) {
+		color: var(--color-white);
+		opacity: 0.22;
+	}
+
+	.zoomed .stage :global(.active [data-layer].chosen) {
+		animation: arrive 650ms var(--ease-standard);
+		color: var(--color-accent);
+		opacity: 1;
+	}
+
+	@keyframes arrive {
+		from {
+			opacity: 0;
+			transform: translate(var(--from));
+		}
+	}
+
+	.leaders {
+		opacity: 0;
+		transition: opacity var(--duration-normal) var(--ease-standard);
+	}
+
+	.leaders path {
+		stroke: var(--color-white);
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.leaders circle {
+		fill: var(--color-white);
+	}
+
+	.spot,
+	.marker {
+		position: absolute;
+		display: grid;
+		padding: 0;
+		border: 0;
+		cursor: pointer;
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		font-weight: 500;
+		opacity: 0;
+		place-items: center;
+		pointer-events: none;
+		transition:
+			opacity var(--duration-normal) var(--ease-standard),
+			background-color var(--duration-normal) var(--ease-standard);
+		translate: -50% -50%;
+	}
+
+	.spot {
+		width: 2.75rem;
+		height: 2.75rem;
+		border: var(--border-width) solid var(--color-accent);
+		background: var(--color-brand-black);
+		color: var(--color-accent);
+	}
+
+	.spot:hover {
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.ready:not(.zoomed) .spot {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.marker,
+	.letter {
+		width: 1.75rem;
+		height: 1.75rem;
+		background: var(--color-white);
+		color: var(--color-brand-black);
+	}
+
+	.marker.chosen,
+	input:checked ~ .letter {
+		background: var(--color-accent);
+	}
+
+	/* Larger touch area than the visible square. */
+	.marker::after {
+		content: '';
+		position: absolute;
+		inset: -0.5rem;
+	}
+
+	/* Labels wait for the camera to arrive. */
+	.leaders.visible,
+	.marker.visible {
+		opacity: 1;
+		transition-delay: 750ms, 0s;
+	}
+
+	.marker.visible {
+		pointer-events: auto;
+	}
+
+	.reset {
+		position: absolute;
+		z-index: 1;
+		top: var(--space-4);
+		right: 0;
+		background: var(--color-brand-black);
+	}
+
+	/* Panel -------------------------------------------------------------- */
+	.panel {
+		position: absolute;
+		inset: 0 auto 0 0;
+		display: grid;
+		width: 24rem;
+		align-items: center;
+		/* Room for focus rings inside the clipped area. */
+		padding-inline: 4px var(--space-8);
+		border-right: var(--border-width) solid var(--color-border);
+		background: var(--color-brand-black);
+		transition:
+			translate 600ms var(--camera-ease),
+			visibility 600ms;
+		translate: -101% 0;
+		visibility: hidden;
+	}
+
+	.zoomed .panel {
+		translate: 0 0;
+		visibility: visible;
+	}
+
+	.step {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		padding: 0;
+	}
+
+	.step-title {
+		display: block;
+		font-size: var(--text-3xl);
+		font-stretch: 87.5%;
+		font-weight: 800;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+		outline: none;
+	}
+
+	.step-hint {
+		display: block;
+		margin-top: var(--space-2);
+		color: var(--color-text-muted);
+	}
+
+	.layers {
+		margin-block: var(--space-5) var(--space-6);
+	}
+
+	.layers label {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		padding-block: var(--space-3);
+		border-top: var(--border-width) solid var(--color-border);
+		cursor: pointer;
+	}
+
+	.layers li:last-child label {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	.layers input,
+	.mode input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.layers label:has(:focus-visible),
+	.mode label:has(:focus-visible) {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 1px;
+	}
+
+	.letter {
+		display: grid;
+		flex: none;
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		font-weight: 500;
+		place-items: center;
+		transition: background-color var(--duration-normal) var(--ease-standard);
+	}
+
+	.layer-price {
+		margin-left: auto;
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		white-space: nowrap;
+	}
+
+	.check {
+		width: 1.5rem;
+		height: 1.5rem;
+		flex: none;
+		padding: 0.25rem;
+		border: var(--border-width) solid var(--color-gray-500);
+	}
+
+	.check path {
+		fill: none;
+		stroke: var(--color-brand-black);
+		stroke-width: 2.5;
+		visibility: hidden;
+	}
+
+	.layers label:hover .check {
+		border-color: var(--color-accent);
+	}
+
+	input:checked ~ .check {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+	}
+
+	input:checked ~ .check path {
+		visibility: visible;
+	}
+
+	.actions {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+
+	.error {
+		margin-block: var(--space-3);
+		color: var(--color-error);
+		font-size: var(--text-sm);
+	}
+
+	/* Price -------------------------------------------------------------- */
+	.back {
+		margin-bottom: var(--space-4);
+		color: var(--color-text-muted);
+	}
+
+	.mode {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin: var(--space-5) 0 var(--space-4);
+		padding: 0;
+		border: 0;
+	}
+
+	.mode legend {
+		margin-bottom: var(--space-2);
+		font-size: var(--text-sm);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.mode label {
+		position: relative;
+		border: var(--border-width) solid var(--color-gray-500);
+		cursor: pointer;
+		text-align: center;
+	}
+
+	.mode label + label {
+		border-left: 0;
+	}
+
+	.mode span {
+		display: block;
+		padding: var(--space-2) var(--space-3);
+	}
+
+	.mode input:checked + span {
+		background: var(--color-white);
+		color: var(--color-brand-black);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.inputs {
+		display: flex;
+		align-items: end;
+		gap: var(--space-3);
+	}
+
+	.inputs .field {
+		min-width: 0;
+		flex: 1;
+	}
+
+	/* 16px keeps iOS from zooming into the field. */
+	.input,
+	.select {
+		font-size: max(1rem, 16px);
+	}
+
+	.input[aria-invalid='true'] {
+		outline: 2px solid var(--color-error);
+	}
+
+	.result {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		margin-top: var(--space-5);
+		padding-top: var(--space-4);
+		border-top: 2px solid var(--color-accent);
+	}
+
+	.result strong {
+		color: var(--color-accent);
+		font-size: var(--text-3xl);
+		font-stretch: 87.5%;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.sum {
+		grid-column: 1 / -1;
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		text-align: right;
+	}
+
+	.note {
+		margin-block: var(--space-3) var(--space-5);
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+
+	/* List --------------------------------------------------------------- */
+	.list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-8);
+		margin-top: var(--space-12);
+	}
+
+	.list li {
+		position: relative;
+		padding-top: var(--space-5);
+		border-top: 2px solid var(--color-border);
+		transition: border-color var(--duration-normal) var(--ease-standard);
+	}
+
+	.list li:hover,
+	.list li.active {
+		border-color: var(--color-accent);
+	}
+
+	.number {
+		color: var(--color-accent);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+	}
+
+	h3 {
+		margin-top: var(--space-2);
+		font-size: var(--text-2xl);
+	}
+
+	h3 button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+		letter-spacing: inherit;
+		text-align: left;
+	}
+
+	/* The whole entry is the click target. */
+	h3 button::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	h3 button:focus-visible {
+		outline: none;
+	}
+
+	h3 button:focus-visible::after {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 4px;
+	}
+
+	.list p {
+		max-width: 40ch;
+		margin-top: var(--space-3);
+		color: var(--color-text-muted);
+	}
+
+	@media (max-width: 900px) {
+		.explorer {
+			display: grid;
+			overflow: visible;
+		}
+
+		.stage {
+			height: auto;
+			aspect-ratio: 880 / 640;
+			margin-inline: calc(-1 * var(--container-gutter));
+		}
+
+		/* Next to the title of the step, clear of the labels in the drawing. */
+		.reset {
+			position: relative;
+			top: var(--space-6);
+			grid-area: 2 / 1;
+			align-self: start;
+			justify-self: end;
+		}
+
+		.panel {
+			position: static;
+			width: auto;
+			grid-area: 2 / 1;
+			padding: var(--space-6) 0 0;
+			border: 0;
+			translate: none;
+		}
+
+		.configurator:not(.zoomed) .panel {
+			display: none;
+		}
+
+		legend .step-title {
+			padding-right: 9rem;
+		}
+
+		.back {
+			min-height: 2.5rem;
+		}
+	}
+
+	@media (max-width: 680px) {
+		.spot {
+			width: 2.25rem;
+			height: 2.25rem;
+		}
+
+		.marker {
+			width: 1.5rem;
+			height: 1.5rem;
+		}
+
+		.list {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-6);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.leaders.visible,
+		.marker.visible {
+			transition-delay: 0s;
+		}
+	}
+</style>
