@@ -250,14 +250,14 @@ const frame = {
 		margin-top: var(--space-10);
 	}
 
-	/* Window onto the stage: always the right half of the screen and about 80svh high.
+	/* Window onto the stage: the right half of the screen minus the page gutter, about 80svh high.
 	   On narrow desktops the height follows the width so the left plane stays visible. */
 	.visual {
 		position: absolute;
-		right: 0;
+		right: var(--container-gutter);
 		bottom: 5svh;
-		width: 50vw;
-		height: min(80svh, 49.25vw);
+		width: calc(50vw - var(--container-gutter));
+		height: min(80svh, 49.25vw - var(--container-gutter));
 	}
 
 	.window {
@@ -377,10 +377,11 @@ const frame = {
 
 		.visual {
 			position: relative;
-			width: 100%;
+			right: auto;
 			bottom: auto;
+			width: auto;
 			height: auto;
-			margin-bottom: 5svh;
+			margin: 0 var(--container-gutter) 5svh;
 			aspect-ratio: 820 / 788;
 		}
 	}
