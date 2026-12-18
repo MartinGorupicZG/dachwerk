@@ -1,0 +1,105 @@
+---
+/* Round DACHWERK emblem whose ring fills clockwise from the top.
+   Purely decorative. Without a script it is simply a full ring; a script shows
+   progress by moving stroke-dashoffset of [data-emblem-progress] from 1000 to 0.
+   Extra attributes (x, y, width, height …) go to the <svg>, so it can be nested
+   in another SVG. The ring is thinner on large screens; see --ring below. Use it once per page, because the ids inside are fixed. */
+/* Three times around; every character gets the same share of the circle. */
+const characters = [...'DACHWERK•'.repeat(3)];
+const step = 360 / characters.length;
+---
+
+<svg viewBox="-101 -101 202 202" aria-hidden="true" {...Astro.props}>
+	<defs>
+		<g id="emblem-text">
+			{characters.map((character, index) => (
+				<text dy="0.36em" style={`--angle: ${((index + 0.5) * step).toFixed(2)}deg`}>{character}</text>
+			))}
+		</g>
+		<mask id="emblem-progress" maskUnits="userSpaceOnUse" x="-101" y="-101" width="202" height="202">
+			<circle class="progress" r="86" pathLength="1000" transform="rotate(-90)" data-emblem-progress />
+		</mask>
+	</defs>
+
+	<circle class="track" r="86" />
+	<circle class="edge" r="100" />
+	<circle class="edge edge-inner" r="72" />
+	<use class="text-idle" href="#emblem-text" />
+
+	<g mask="url(#emblem-progress)">
+		<circle class="fill" r="86" />
+		<use class="text-filled" href="#emblem-text" />
+	</g>
+
+	<!-- Official Versatz symbol, path copied unchanged from the brand kit. -->
+	<svg x="-38" y="-24.25" width="76" height="48.5" viewBox="0 0 258.5 165">
+		<path class="symbol" fill-rule="evenodd" d="M0 165L165 0L165 71.5L71.5 165ZM192.5 27.5L258.5 93.5L258.5 165L192.5 99Z" />
+	</svg>
+</svg>
+
+<style>
+	/* Outer radius is always 100. Phones keep a wider ring so the letters stay legible. */
+	svg {
+		--ring: 28;
+		--letter: 15px;
+		--middle: calc(100px - var(--ring) * 0.5px);
+	}
+
+	@media (min-width: 681px) {
+		svg {
+			--ring: 19;
+			--letter: 12px;
+		}
+	}
+
+	text {
+		transform: rotate(var(--angle)) translateY(calc(-1 * var(--middle)));
+		font-family: var(--font-heading);
+		font-size: var(--letter);
+		font-weight: var(--font-weight-extrabold);
+		text-anchor: middle;
+	}
+
+	.track,
+	.fill,
+	.progress {
+		r: var(--middle);
+		fill: none;
+		stroke-width: var(--ring);
+	}
+
+	.track {
+		stroke: var(--color-gray-900);
+	}
+
+	.edge {
+		fill: none;
+		stroke: var(--color-brand-graphite);
+	}
+
+	.edge-inner {
+		r: calc(100px - var(--ring) * 1px);
+	}
+
+	.text-idle {
+		fill: var(--color-text-on-dark-muted);
+	}
+
+	.fill {
+		stroke: var(--color-accent);
+	}
+
+	.text-filled {
+		fill: var(--color-on-accent);
+	}
+
+	/* White in a mask means visible; a touch wider so it covers the ring edges. */
+	.progress {
+		stroke: white;
+		stroke-width: calc(var(--ring) + 2);
+	}
+
+	.symbol {
+		fill: var(--color-accent);
+	}
+</style>

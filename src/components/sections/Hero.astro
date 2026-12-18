@@ -1,7 +1,9 @@
 ---
 import { Picture } from 'astro:assets';
+import { contact } from '../../config/site.js';
 import { heroMedia } from '../../config/hero-media.js';
 import { heroContent } from '../../i18n/hero.js';
+import ScrollEmblem from '../graphics/ScrollEmblem.astro';
 
 const { lang = 'hr', media = heroMedia } = Astro.props;
 const t = heroContent[lang];
@@ -13,6 +15,28 @@ const frame = {
 	height: 788,
 	planes: 'M788 0V380L380 788H0Z M843 93L1308 558V788H1058L843 573Z',
 };
+
+/* Scroll emblem, in the open corner below the ridge; its foot is level with the
+   foot of the right-hand plane. */
+const emblem = { x: 613, y: 576, width: 212, height: 212 };
+
+/* Box of the whole photo in frame units, so that media.anchor lands where it should. */
+const { src, zoom, anchor, light, sky } = media;
+const box = {
+	left: anchor.frame[0] - anchor.photo[0] * zoom,
+	top: anchor.frame[1] - anchor.photo[1] * zoom,
+	width: src.width * zoom,
+	height: src.height * zoom,
+};
+const percent = (value, total) => `${((value / total) * 100).toFixed(3)}%`;
+const driftStyle = [
+	`left: ${percent(box.left, frame.width)}`,
+	`top: ${percent(box.top, frame.height)}`,
+	`width: ${percent(box.width, frame.width)}`,
+	`height: ${percent(box.height, frame.height)}`,
+	/* First scroll position: 40 frame units up and left, see DRIFT in the script. */
+	`--drift-start: ${percent(-40, box.width)}, ${percent(-40, box.height)}`,
+].join('; ');
 ---
 
 <section class="hero section--dark" data-hero>
@@ -25,7 +49,8 @@ const frame = {
 			<p class="text enter">{t.text}</p>
 			<div class="cluster ctas enter">
 				<a class="button button--large" href={t.primary.href}>{t.primary.label}</a>
-				<a class="button button--outline-light button--large" href={t.secondary.href}>{t.secondary.label}</a>
+				<!-- Only where the header does not show the phone number. -->
+				<a class="call" href={contact.phoneHref}>{t.call} <span>{contact.phone}</span></a>
 			</div>
 		</div>
 	</div>
@@ -34,16 +59,16 @@ const frame = {
 		<div class="window">
 			<div class="stage">
 				<!-- The frame stays still; only the photo inside it moves on scroll. -->
-				<div class="frame" style={`--position: ${media.position}; --light: ${media.light}; --sky: ${media.sky}`}>
-					<div class="drift" data-hero-drift>
+				<div class="frame" style={`--light: ${light}; --sky: ${sky}`}>
+					<div class="drift" style={driftStyle} data-hero-drift>
 						<div class="photo" data-hero-photo>
 							<Picture
-								src={media.src}
+								src={src}
 								alt={media.alt[lang]}
 								formats={['avif', 'webp']}
 								fallbackFormat="webp"
-								widths={[640, 960, 1280, media.src.width]}
-								sizes="(max-width: 900px) 204vw, 106vw"
+								widths={[640, 960, 1280, src.width]}
+								sizes="(max-width: 900px) 235vw, 120vw"
 								quality="high"
 								loading="eager"
 								fetchpriority="high"
@@ -61,15 +86,17 @@ const frame = {
 			<!-- Outline of both planes; empty until the script draws it on scroll. -->
 			<path class="outline" data-hero-outline="left" pathLength="1000" />
 			<path class="outline" data-hero-outline="right" pathLength="1000" />
+			<ScrollEmblem {...emblem} />
 		</svg>
 	</div>
 </section>
 
 <script>
 	/* Entrance is CSS only. GSAP drives what happens on scroll:
-	   1. the hero is pinned while a hairline draws itself around both planes and
+	   1. the hero is pinned while a hairline draws itself around both planes, the
+	      ring of the emblem fills up and
 	      the photo drifts down the 45° slope behind them;
-	   2. the pin lets go once the line is complete;
+	   2. the pin lets go once the line and the ring are complete;
 	   3. from there the photo travels much slower than its frame (parallax). */
 	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
 
@@ -80,15 +107,15 @@ const frame = {
 		/* The middle of the screen cuts the long plane, so its outline depends on the
 		   window size. Same coordinates as frame.planes; edges that touch the window
 		   border are inset by half the line width to keep the whole line visible. */
-		const STROKE = { desktop: 10, tablet: 6, mobile: 4 }; // px
+		const STROKE = 2; // px
 		const hero = document.querySelector('[data-hero]');
 		const visual = hero.querySelector('[data-hero-visual]');
 		const [left, right] = ['left', 'right'].map((side) => visual.querySelector(`[data-hero-outline="${side}"]`));
+		const ring = visual.querySelector('[data-emblem-progress]');
 
 		const setOutline = () => {
 			const unit = 788 / visual.clientHeight;
-			const width = window.innerWidth;
-			const stroke = unit * (width <= 680 ? STROKE.mobile : width <= 900 ? STROKE.tablet : STROKE.desktop);
+			const stroke = unit * STROKE;
 			const inset = stroke / 2;
 			const cut = Math.max(1308 - visual.clientWidth * unit, 0) + inset;
 			const bottom = 788 - inset;
@@ -107,8 +134,8 @@ const frame = {
 		const PIN_LENGTH = 0.6; // of the screen height
 		const PARALLAX = 0.6; // share of the scroll by which the photo lags behind
 		/* Drift while pinned, in frame units on both axes. It runs parallel to the
-		   right-hand plane, so the DACHWERK sign stays whole the entire time. The
-		   start value matches the CSS transform of .drift. */
+		   right-hand plane. The
+		   start value matches --drift-start. */
 		const DRIFT = { from: -40, to: 115 };
 
 		const measure = () => {
@@ -158,10 +185,10 @@ const frame = {
 						scrub: true,
 					},
 				})
-				.fromTo([left, right], { strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 1 }, 0)
+				.fromTo([left, right, ring], { strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 1 }, 0)
 				.fromTo([left, right], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, 0)
 				/* A dashed line has no joint where it closes; drop the dash for a sharp ridge. */
-				.set([left, right], { strokeDasharray: 'none' }, 1);
+				.set([left, right, ring], { strokeDasharray: 'none' }, 1);
 
 			const drift = (units) => () => (units * visual.clientHeight) / 788;
 			gsap.fromTo(
@@ -250,14 +277,42 @@ const frame = {
 		margin-top: var(--space-10);
 	}
 
-	/* Window onto the stage: the right half of the screen minus the page gutter, about 80svh high.
-	   On narrow desktops the height follows the width so the left plane stays visible. */
+	.call {
+		display: none;
+		min-height: 2.75rem;
+		align-items: center;
+		gap: 0.4em;
+		color: var(--color-text-on-dark-muted);
+		font-size: var(--text-sm);
+		text-decoration: none;
+	}
+
+	.call span {
+		color: var(--color-white);
+		font-weight: var(--font-weight-semibold);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+		white-space: nowrap;
+	}
+
+	/* Window onto the stage: from the middle of the screen to the right edge of the
+	   wide container, about 80svh high. The height is also limited by the width so
+	   the left plane stays visible. */
 	.visual {
+		--visual-right: max(var(--container-gutter), (100vw - var(--container-wide)) / 2);
+		--visual-height: min(80svh, 49.25vw - var(--visual-right));
 		position: absolute;
-		right: var(--container-gutter);
+		right: var(--visual-right);
 		bottom: 5svh;
-		width: calc(50vw - var(--container-gutter));
-		height: min(80svh, 49.25vw - var(--container-gutter));
+		width: calc(50vw - var(--visual-right));
+		height: var(--visual-height);
+	}
+
+	/* Large screens have height to spare; centre the photo next to the text. */
+	@media (min-width: 1600px) {
+		.visual {
+			bottom: max(5svh, (100svh - var(--visual-height)) / 2 - var(--space-5));
+		}
 	}
 
 	.window {
@@ -281,11 +336,10 @@ const frame = {
 		background: var(--sky);
 	}
 
-	/* The whole photo (1672 × 941) at frame scale. It reaches past the frame on
-	   every side but the top, which leaves room to move. */
+	/* The whole photo at frame scale; position and size come from hero-media.js. It
+	   reaches past the frame on every side but the top, where --sky takes over. */
 	.drift {
 		position: absolute;
-		inset: -1.52% -8.56% -17.9% -19.27%;
 		will-change: transform;
 	}
 
@@ -302,7 +356,6 @@ const frame = {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: var(--position);
 		filter: brightness(var(--light));
 		/* Blends the top edge into --sky once the photo has moved down. */
 		mask-image: linear-gradient(transparent, black 4%);
@@ -335,9 +388,14 @@ const frame = {
 		.enter:nth-child(3) { animation-delay: 180ms; }
 		.enter:nth-child(4) { animation-delay: 280ms; }
 
-		/* First scroll position: 40 frame units up and left, see DRIFT in the script. */
 		.drift {
-			transform: translate(-2.39%, -4.25%);
+			transform: translate(var(--drift-start));
+		}
+
+		/* The emblem starts empty; the script fills it on scroll. */
+		.overlay :global([data-emblem-progress]) {
+			stroke-dasharray: 1000;
+			stroke-dashoffset: 1000;
 		}
 
 		.frame {
@@ -362,7 +420,7 @@ const frame = {
 		.hero {
 			--hero-header: 4.5rem;
 			min-height: 0;
-			gap: var(--space-12);
+			gap: var(--space-10);
 			padding-block: calc(var(--hero-header) + var(--space-10)) 0;
 		}
 
@@ -373,6 +431,10 @@ const frame = {
 		.text,
 		.ctas {
 			max-width: 48ch;
+		}
+
+		.call {
+			display: inline-flex;
 		}
 
 		.visual {
@@ -391,8 +453,17 @@ const frame = {
 			font-size: var(--text-5xl);
 		}
 
+		.ctas {
+			gap: var(--space-2) var(--space-4);
+			margin-top: var(--space-8);
+		}
+
 		.ctas .button {
-			flex: 1 1 14rem;
+			flex: 1 1 100%;
+		}
+
+		.call {
+			margin-inline: auto;
 		}
 	}
 </style>
