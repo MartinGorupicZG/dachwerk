@@ -1,0 +1,141 @@
+---
+import { sloganContent } from '../../i18n/slogan.js';
+
+const { lang = 'hr' } = Astro.props;
+const t = sloganContent[lang];
+const words = t.text.split(' ');
+---
+
+<section class="slogan section--dark" data-slogan>
+	<div class="screen">
+		<div class="container-wide layout">
+			<p class="text" style={`--count: ${words.length}`}>
+				{words.map((word, index) => <><span class="word" style={`--index: ${index}`}>{word}</span>{' '}</>)}
+			</p>
+			<p class="vertical" style={`--length: ${t.length}`}>
+				{t.vertical}
+				<span class="fill" aria-hidden="true">{t.vertical}</span>
+			</p>
+		</div>
+	</div>
+</section>
+
+<script>
+	/* Writes the scroll progress (0–1) to --progress; the rest is CSS. The position is
+	   read from the screen on every frame, so the pinned hero above cannot offset it. */
+	const section = document.querySelector('[data-slogan]');
+	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+
+	const LEAD = 0.45; // starts when the section has covered this much of the screen …
+	const HOLD = 0.3; // … and ends this many screens before it scrolls away
+
+	let queued = false;
+	const update = () => {
+		queued = false;
+		if (!motion.matches) return section.style.removeProperty('--progress');
+		const screen = window.innerHeight;
+		const { top, height } = section.getBoundingClientRect();
+		const from = screen * (1 - LEAD);
+		const to = -(height - screen * (1 + HOLD));
+		section.style.setProperty('--progress', Math.min(1, Math.max(0, (from - top) / (from - to))).toFixed(4));
+	};
+	const queue = () => {
+		if (queued) return;
+		queued = true;
+		requestAnimationFrame(update);
+	};
+
+	update();
+	window.addEventListener('scroll', queue, { passive: true });
+	window.addEventListener('resize', queue);
+	motion.addEventListener('change', queue);
+</script>
+
+<style>
+	/* Without a script or with reduced motion everything is simply lit. */
+	.slogan {
+		--progress: 1;
+	}
+
+	.screen {
+		display: grid;
+		min-height: 100svh;
+		align-items: center;
+		padding-block: var(--space-12);
+	}
+
+	/* The section is taller than the screen; its content stays in place meanwhile. */
+	@media (prefers-reduced-motion: no-preference) {
+		.slogan {
+			height: 260svh;
+		}
+
+		.screen {
+			position: sticky;
+			top: 0;
+		}
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: var(--space-16);
+	}
+
+	.text,
+	.vertical {
+		font-family: var(--font-heading);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+	}
+
+	.text {
+		/* Larger than the hero headline: here the sentence is the whole section. */
+		max-width: 10em;
+		font-size: clamp(3.25rem, min(8.6vw, 16svh), 8.5rem);
+		line-height: var(--leading-none);
+		text-wrap: balance;
+	}
+
+	/* Words light up one after another, each overlapping the next. */
+	.word {
+		opacity: clamp(0.16, var(--progress) * (var(--count) + 1) - var(--index), 1);
+	}
+
+	.vertical {
+		--size: min(84svh / var(--length), 15vw);
+		position: relative;
+		color: var(--color-brand-graphite);
+		font-size: var(--size);
+		line-height: 0.8;
+		white-space: nowrap;
+		writing-mode: vertical-rl;
+	}
+
+	/* Same word in yellow, uncovered from the top. Reaches sideways for descenders. */
+	.fill {
+		position: absolute;
+		inset: 0;
+		color: var(--color-accent);
+		clip-path: inset(0 -0.3em calc((1 - var(--progress)) * 100%));
+	}
+
+	@media (max-width: 900px) {
+		.layout {
+			gap: var(--space-6);
+		}
+
+		.text {
+			font-size: var(--text-5xl);
+		}
+	}
+
+	@media (max-width: 680px) {
+		.text {
+			font-size: var(--text-4xl);
+			line-height: var(--leading-tight);
+		}
+	}
+</style>
