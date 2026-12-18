@@ -1,5 +1,6 @@
 /* The only place that references the hero photograph.
    To replace it: import another file and adjust the framing values.
+   Give the file a name never used before: browsers cache dev-server images by name.
 
    zoom    size of the photo; 1 = one photo pixel per frame unit (frame: 1308 × 788)
    anchor  a point of the photo (px) and where it sits in the frame (frame units)
@@ -8,7 +9,7 @@
            on scroll; match the top edge of the photo as displayed (after `light`)
    The current framing shows the standing-seam roof in the left plane and the gable
    in the right one, whose slope runs along the slope of the mask. */
-import photo from '../assets/images/hero-kosi-krov.webp';
+import photo from '../assets/images/hero-limeni-krov-falc.webp';
 
 export const heroMedia = {
 	src: photo,

@@ -9,6 +9,7 @@ export const headerContent = {
 		menu: 'Izbornik',
 		links: [
 			{ label: 'Usluge', href: routes.hr.services },
+			{ label: 'Kalkulator', href: routes.hr.calculator },
 			{ label: 'Projekti', href: routes.hr.projects },
 			{ label: 'Kontakt', href: routes.hr.contact },
 		],
@@ -21,6 +22,7 @@ export const headerContent = {
 		menu: 'Menü',
 		links: [
 			{ label: 'Leistungen', href: routes.de.services },
+			{ label: 'Dachrechner', href: routes.de.calculator },
 			{ label: 'Projekte', href: routes.de.projects },
 			{ label: 'Kontakt', href: routes.de.contact },
 		],

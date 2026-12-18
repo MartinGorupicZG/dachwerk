@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/layout/Header.astro';
+import Calculator from '../../components/sections/Calculator.astro';
+import { routes } from '../../config/site.js';
+
+const alternates = { hr: routes.hr.calculator, de: routes.de.calculator };
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout
+	lang="de"
+	title="Dachkonfigurator mit Richtpreis – DACHWERK"
+	description="Stellen Sie Ihr Dach zusammen und berechnen Sie sofort einen Richtpreis."
+	alternates={alternates}
+	noindex
+>
+	<Header lang="de" alternates={alternates} />
+	<main id="main">
+		<Calculator lang="de" />
+	</main>
+</Layout>

@@ -1,48 +1,83 @@
 ---
-import RoofConfigurator from '../configurator/RoofConfigurator.astro';
+import { routes } from '../../config/site.js';
 import { servicesContent } from '../../i18n/services.js';
+import { servicesOverview } from '../../i18n/services-overview.js';
 
 const { lang = 'hr' } = Astro.props;
-const t = servicesContent[lang];
+const { id, eyebrow, items } = servicesContent[lang];
+const t = servicesOverview[lang];
 ---
 
-<section class="services section section--dark" id={t.id} aria-labelledby={`${t.id}-title`}>
+<section class="services section section--dark" id={id} aria-labelledby={`${id}-title`}>
 	<div class="container-wide">
-		<div class="intro">
-			<div>
-				<p class="eyebrow">{t.eyebrow}</p>
-				<h2 id={`${t.id}-title`}>{t.title}</h2>
-			</div>
-			<p class="hint">{t.hint}</p>
-		</div>
+		<p class="eyebrow">{eyebrow}</p>
+		<h2 id={`${id}-title`}>{t.title}</h2>
 
-		<RoofConfigurator lang={lang} />
+		<ol class="list" role="list">
+			{
+				items.map((item, index) => (
+					<li>
+						<span class="number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+						<h3>{item.title}</h3>
+						<p>{item.text}</p>
+					</li>
+				))
+			}
+		</ol>
+
+		<a class="button button--outline-light button--large" href={routes[lang].calculator}>{t.calculator}</a>
 	</div>
 </section>
 
 <style>
-	/* Continues the black of the hero for at least one and a half screens. */
+	/* At least one screen tall: the hero above needs that much scroll for its parallax. */
 	.services {
-		min-height: 150svh;
+		display: grid;
+		min-height: 100svh;
+		align-items: center;
 		scroll-margin-top: -6rem; /* cancels scroll-padding in reset.css; nothing covers the top here */
 	}
 
-	.intro {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		justify-content: space-between;
-		gap: var(--space-6) var(--space-16);
-	}
-
 	h2 {
-		max-width: 14ch;
 		margin-top: var(--space-5);
 	}
 
-	.hint {
-		max-width: 36ch;
+	.list {
+		margin-block: var(--space-12);
+		padding: 0;
+		border-bottom: var(--border-width) solid var(--color-border);
+		list-style: none;
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 4rem 1fr 1fr;
+		align-items: baseline;
+		gap: var(--space-2) var(--space-8);
+		padding-block: var(--space-8);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	.number {
+		color: var(--color-accent);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+	}
+
+	h3 {
+		font-size: var(--text-3xl);
+	}
+
+	li p {
+		max-width: 48ch;
 		color: var(--color-text-muted);
 		font-size: var(--text-lg);
+	}
+
+	@media (max-width: 680px) {
+		li {
+			grid-template-columns: 1fr;
+			padding-block: var(--space-6);
+		}
 	}
 </style>

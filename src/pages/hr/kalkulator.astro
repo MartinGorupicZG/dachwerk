@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/layout/Header.astro';
+import Calculator from '../../components/sections/Calculator.astro';
+import { routes } from '../../config/site.js';
+
+const alternates = { hr: routes.hr.calculator, de: routes.de.calculator };
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout
+	lang="hr"
+	title="Kalkulator cijene krova – DACHWERK"
+	description="Složi svoj krov, odaberi slojeve i odmah izračunaj okvirnu cijenu."
+	alternates={alternates}
+	noindex
+>
+	<Header lang="hr" alternates={alternates} />
+	<main id="main">
+		<Calculator lang="hr" />
+	</main>
+</Layout>

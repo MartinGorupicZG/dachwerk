@@ -2,7 +2,8 @@
 import { contact, routes } from '../../config/site.js';
 import { headerContent, languages } from '../../i18n/header.js';
 
-const { lang = 'hr' } = Astro.props;
+/* alternates: address of the current page per language; without it the switch leads home. */
+const { lang = 'hr', alternates = {} } = Astro.props;
 const t = headerContent[lang];
 ---
 
@@ -22,7 +23,7 @@ const t = headerContent[lang];
 			<nav class="languages" aria-label={t.language}>
 				{
 					languages.map(({ code, label, name, href }) => (
-						<a href={href} lang={code} hreflang={code} aria-label={`${label} – ${name}`} aria-current={code === lang ? 'page' : undefined}>
+						<a href={alternates[code] ?? href} lang={code} hreflang={code} aria-label={`${label} – ${name}`} aria-current={code === lang ? 'page' : undefined}>
 							{label}
 						</a>
 					))

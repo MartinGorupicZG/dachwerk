@@ -1,0 +1,51 @@
+---
+import RoofConfigurator from '../configurator/RoofConfigurator.astro';
+import { servicesContent } from '../../i18n/services.js';
+
+/* Main content of the calculator page, so its title is the h1. */
+const { lang = 'hr' } = Astro.props;
+const t = servicesContent[lang];
+---
+
+<section class="calculator section section--dark" aria-labelledby="calculator-title">
+	<div class="container-wide">
+		<div class="intro">
+			<h1 id="calculator-title">{t.title}</h1>
+			<p class="hint">{t.hint}</p>
+		</div>
+
+		<RoofConfigurator lang={lang} />
+	</div>
+</section>
+
+<style>
+	.calculator {
+		min-height: 100svh;
+		padding-top: calc(5.5rem + var(--space-12)); /* clears the header */
+	}
+
+	.intro {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-6) var(--space-16);
+	}
+
+	h1 {
+		max-width: 14ch;
+		font-size: var(--text-5xl);
+	}
+
+	.hint {
+		max-width: 36ch;
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	@media (max-width: 900px) {
+		.calculator {
+			padding-top: calc(4.5rem + var(--space-10));
+		}
+	}
+</style>
