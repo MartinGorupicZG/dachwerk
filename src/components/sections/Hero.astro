@@ -92,6 +92,8 @@ const driftStyle = [
 </section>
 
 <script>
+	import { onSmoothScroll } from '../../utils/smooth-scroll.js';
+
 	/* Entrance is CSS only. GSAP drives what happens on scroll:
 	   1. the hero is pinned while a hairline draws itself around both planes, the
 	      ring of the emblem fills up and
@@ -103,6 +105,7 @@ const driftStyle = [
 	const start = async () => {
 		const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
 		gsap.registerPlugin(ScrollTrigger);
+		onSmoothScroll(ScrollTrigger.update);
 
 		/* The middle of the screen cuts the long plane, so its outline depends on the
 		   window size. Same coordinates as frame.planes; edges that touch the window

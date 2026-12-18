@@ -21,6 +21,8 @@ const words = t.text.split(' ');
 </section>
 
 <script>
+	import { onSmoothScroll } from '../../utils/smooth-scroll.js';
+
 	/* Writes the scroll progress (0–1) to --progress; the rest is CSS. The position is
 	   read from the screen on every frame, so the pinned hero above cannot offset it. */
 	const section = document.querySelector('[data-slogan]');
@@ -46,6 +48,7 @@ const words = t.text.split(' ');
 	};
 
 	update();
+	onSmoothScroll(update);
 	window.addEventListener('scroll', queue, { passive: true });
 	window.addEventListener('resize', queue);
 	motion.addEventListener('change', queue);

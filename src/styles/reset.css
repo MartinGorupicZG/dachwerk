@@ -13,6 +13,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Lenis (utils/smooth-scroll.js) does the easing itself. */
+html.lenis {
+  scroll-behavior: auto;
+}
+
 body,
 h1,
 h2,
