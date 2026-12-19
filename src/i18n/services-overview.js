@@ -2,7 +2,7 @@
    from services.js; alt texts are keyed by the same service ids. */
 export const servicesOverview = {
 	hr: {
-		title: 'Što radimo.',
+		title: ['Čime se', 'bavimo.'],
 		calculator: 'Izračunaj cijenu',
 		contact: 'Pošalji upit',
 		alt: {
@@ -12,7 +12,7 @@ export const servicesOverview = {
 		},
 	},
 	de: {
-		title: 'Was wir machen.',
+		title: ['Was wir', 'machen.'],
 		calculator: 'Preis berechnen',
 		contact: 'Anfrage senden',
 		alt: {

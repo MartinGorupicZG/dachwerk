@@ -21,37 +21,16 @@ const words = t.text.split(' ');
 </section>
 
 <script>
-	import { onSmoothScroll } from '../../utils/smooth-scroll.js';
-
-	/* Writes the scroll progress (0–1) to --progress; the rest is CSS. The position is
-	   read from the screen on every frame, so the pinned hero above cannot offset it. */
-	const section = document.querySelector('[data-slogan]');
-	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
 
 	const LEAD = 0.45; // starts when the section has covered this much of the screen …
 	const HOLD = 0.3; // … and ends this many screens before it scrolls away
 
-	let queued = false;
-	const update = () => {
-		queued = false;
-		if (!motion.matches) return section.style.removeProperty('--progress');
-		const screen = window.innerHeight;
-		const { top, height } = section.getBoundingClientRect();
+	trackScroll(document.querySelector('[data-slogan]'), ({ top, height }, screen) => {
 		const from = screen * (1 - LEAD);
 		const to = -(height - screen * (1 + HOLD));
-		section.style.setProperty('--progress', Math.min(1, Math.max(0, (from - top) / (from - to))).toFixed(4));
-	};
-	const queue = () => {
-		if (queued) return;
-		queued = true;
-		requestAnimationFrame(update);
-	};
-
-	update();
-	onSmoothScroll(update);
-	window.addEventListener('scroll', queue, { passive: true });
-	window.addEventListener('resize', queue);
-	motion.addEventListener('change', queue);
+		return { '--progress': clamp((from - top) / (from - to)).toFixed(4) };
+	});
 </script>
 
 <style>

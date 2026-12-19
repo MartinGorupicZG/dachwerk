@@ -1,0 +1,48 @@
+---
+/* Text whose letters rise one after another from below their line. The parent sets
+   --progress (0–1); without it the text is simply there. Lines are stacked. */
+const { lines, accent = false } = Astro.props;
+let index = 0;
+const rows = lines.map((line) => line.split(' ').map((word) => [...word].map((letter) => ({ letter, index: index++ }))));
+const last = index - 1;
+---
+
+<span class="visually-hidden">{lines.join(' ')}</span>
+<span class="rising" aria-hidden="true" style={`--count: ${index}`}>
+	{
+		rows.map((words) => (
+			<span class="line">
+				{words.map((letters) => (
+					<><span class="word">{letters.map((item) => <span class:list={['letter', { accent: accent && item.index === last }]} style={`--index: ${item.index}`}>{item.letter}</span>)}</span>{' '}</>
+				))}
+			</span>
+		))
+	}
+</span>
+
+<style>
+	.rising,
+	.line {
+		display: block;
+	}
+
+	/* Clips below the line only as far as descenders reach; above there is room for Č and Ž. */
+	.line {
+		clip-path: inset(-0.25em -0.1em -0.2em);
+		white-space: nowrap;
+	}
+
+	.word,
+	.letter {
+		display: inline-block;
+	}
+
+	/* Six letters are on the move at any time. */
+	.letter {
+		transform: translateY(calc((1 - clamp(0, (var(--progress, 1) * (var(--count) + 6) - var(--index)) / 6, 1)) * 130%));
+	}
+
+	.accent {
+		color: var(--color-accent);
+	}
+</style>

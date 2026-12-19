@@ -3,69 +3,135 @@ import { Picture } from 'astro:assets';
 import flat from '../../assets/images/usluga-ravni-krov-detalj.webp';
 import metalwork from '../../assets/images/usluga-limarija-kapi.webp';
 import pitched from '../../assets/images/usluga-kosi-krov-kuca.webp';
+import RisingText from '../graphics/RisingText.astro';
 import { routes } from '../../config/site.js';
 import { servicesContent } from '../../i18n/services.js';
 import { servicesOverview } from '../../i18n/services-overview.js';
 
 const { lang = 'hr' } = Astro.props;
-const { id, eyebrow, items } = servicesContent[lang];
+const { id, items } = servicesContent[lang];
 const t = servicesOverview[lang];
 const photos = { flat, pitched, metalwork };
+
+/* Three layers on top of each other: the title stays while the services slide over
+   it; their last screen stays while the slot (the next section) slides over that. */
 ---
 
-<section class="services section section--dark" id={id} aria-labelledby={`${id}-title`}>
-	<div class="container-wide">
-		<p class="eyebrow">{eyebrow}</p>
-		<h2 id={`${id}-title`}>{t.title}</h2>
-
-		<ol class="list" role="list">
-			{
-				items.map((item, index) => (
-					<li class="service">
-						<div class="photo">
-							<Picture
-								src={photos[item.id]}
-								alt={t.alt[item.id]}
-								formats={['avif', 'webp']}
-								fallbackFormat="webp"
-								widths={[480, 800, 1200, photos[item.id].width].filter((width) => width <= photos[item.id].width)}
-								sizes="(max-width: 900px) 92vw, (max-width: 1520px) 56vw, 840px"
-								loading="lazy"
-							/>
-						</div>
-						<div class="content">
-							<span class="number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-							<h3>{item.title}</h3>
-							<p class="text">{item.text}</p>
-							<ul class="parts" role="list">
-								{item.layers.map((layer) => <li>{layer.name}</li>)}
-							</ul>
-						</div>
-					</li>
-				))
-			}
-		</ol>
-
-		<div class="cluster actions">
-			<a class="button button--large" href={routes[lang].calculator}>{t.calculator}</a>
-			<a class="button button--outline-light button--large" href={routes[lang].contact}>{t.contact}</a>
-		</div>
+<div class="scene section--dark" data-services>
+	<div class="title">
+		<h2 id={`${id}-title`}><RisingText lines={t.title} accent /></h2>
 	</div>
-</section>
+
+	<!-- The anchor is separate because the position of a sticky section is not its place in the page. -->
+	<div class="anchor" id={id}></div>
+
+	<section class="services section section--dark" aria-labelledby={`${id}-title`} data-services-cards>
+		<div class="container-wide">
+			<ol class="list" role="list">
+				{
+					items.map((item, index) => (
+						<li class="service">
+							<div class="photo">
+								<Picture
+									src={photos[item.id]}
+									alt={t.alt[item.id]}
+									formats={['avif', 'webp']}
+									fallbackFormat="webp"
+									widths={[480, 800, 1200, photos[item.id].width].filter((width) => width <= photos[item.id].width)}
+									sizes="(max-width: 900px) 92vw, (max-width: 1520px) 56vw, 840px"
+									loading="lazy"
+								/>
+							</div>
+							<div class="content">
+								<span class="number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+								<h3>{item.title}</h3>
+								<p class="text">{item.text}</p>
+								<ul class="parts" role="list">
+									{item.layers.map((layer) => <li>{layer.name}</li>)}
+								</ul>
+							</div>
+						</li>
+					))
+				}
+			</ol>
+
+			<div class="cluster actions">
+				<a class="button button--large" href={routes[lang].calculator}>{t.calculator}</a>
+				<a class="button button--outline-light button--large" href={routes[lang].contact}>{t.contact}</a>
+			</div>
+		</div>
+	</section>
+
+	<slot />
+</div>
+
+<script>
+	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
+
+	const scene = document.querySelector('[data-services]');
+	const cards = scene.querySelector('[data-services-cards]');
+
+	/* Letters rise while the title comes in and shortly after it has stopped. */
+	trackScroll(scene, ({ top }, screen) => ({ '--progress': clamp((0.55 * screen - top) / (0.85 * screen)).toFixed(4) }));
+
+	/* Taller than the screen, so it sticks once its bottom edge is in view. */
+	const setPin = () => cards.style.setProperty('--pin', `${Math.min(0, window.innerHeight - cards.offsetHeight)}px`);
+	new ResizeObserver(setPin).observe(cards);
+	window.addEventListener('resize', setPin);
+</script>
 
 <style>
-	.services {
+	.title {
+		display: grid;
+		min-height: 100svh;
+		align-items: center;
+		padding-inline: var(--container-gutter);
+		container-type: inline-size;
+	}
+
+	/* One line across the whole screen; 7.2 is slightly more than its length in em. */
+	h2 {
+		font-size: calc(100cqw / 7.2);
+		line-height: 1;
+	}
+
+	h2 :global(.rising) {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.22em;
+	}
+
+	.anchor {
 		scroll-margin-top: -6rem; /* cancels scroll-padding in reset.css; nothing covers the top here */
 	}
 
-	h2 {
-		margin-top: var(--space-5);
+	.services {
+		position: relative;
+		background: var(--color-brand-black);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.title {
+			position: sticky;
+			top: 0;
+		}
+
+		/* Time for the title before the services arrive. */
+		.anchor {
+			padding-top: 45svh;
+			scroll-margin-top: calc(-45svh - 6rem);
+		}
+
+		.services {
+			position: sticky;
+			top: var(--pin, auto);
+		}
 	}
 
 	.list {
 		display: grid;
 		gap: clamp(var(--space-16), 9vw, var(--space-32));
-		margin-block: var(--space-16);
+		margin-block: 0 var(--space-16);
 		padding: 0;
 		list-style: none;
 	}
@@ -176,6 +242,10 @@ const photos = { flat, pitched, metalwork };
 	}
 
 	@media (max-width: 680px) {
+		h2 {
+			font-size: calc(100cqw / 3.5);
+		}
+
 		.actions .button {
 			flex: 1 1 100%;
 		}
