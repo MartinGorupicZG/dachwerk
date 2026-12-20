@@ -7,8 +7,7 @@ import { headerContent } from '../../i18n/header.js';
 const { lang = 'hr' } = Astro.props;
 const t = footerContent[lang];
 const labels = contactContent[lang];
-/* Projects join the list when the page exists. */
-const links = headerContent[lang].links.filter(({ href }) => href !== routes[lang].projects);
+const { links } = headerContent[lang];
 const facts = [
 	[labels.company.oib, company.oib],
 	[labels.company.register, `${labels.company.court}, MBS ${company.mbs}`],

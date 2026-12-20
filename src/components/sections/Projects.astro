@@ -1,0 +1,276 @@
+---
+import { Picture } from 'astro:assets';
+import RailMark from '../layout/RailMark.astro';
+import ContactBand from './ContactBand.astro';
+import { projects, sampleProjects } from '../../config/projects.js';
+import { routes } from '../../config/site.js';
+import { projectsContent } from '../../i18n/projects.js';
+import { servicePages } from '../../i18n/service-pages.js';
+
+const { lang = 'hr' } = Astro.props;
+const t = projectsContent[lang];
+
+const files = import.meta.glob('../../assets/projects/*/*.{jpg,jpeg,png,webp}', { eager: true, import: 'default' });
+const photosOf = (id) => Object.keys(files).filter((path) => path.split('/').at(-2) === id).sort().map((path) => files[path]);
+
+const published = projects
+	.filter(({ client, consent }) => !client || consent === true)
+	.map((project) => ({ ...project, ...project[lang], photos: photosOf(project.id) }))
+	.filter(({ photos }) => photos.length > 0);
+
+const samples = sampleProjects.map((service, i) => ({
+	...t.sample,
+	id: `primjer-${i + 1}`,
+	services: [service],
+	place: '–',
+	area: '–',
+	year: '–',
+	photos: [null, null, null, null],
+	sample: true,
+}));
+const list = published.length === 0 && import.meta.env.DEV ? samples : published;
+
+const widths = (photo, sizes) => [...new Set([...sizes, photo.width])].filter((width) => width <= photo.width);
+---
+
+{list.length > 0 && <RailMark id="pregled" name={t.title} text={t.rail} />}
+<section class="intro section--dark">
+	<div class="container-wide">
+		<h1>{t.title}</h1>
+		<p class="lead">{list.length > 0 ? t.lead : t.empty}</p>
+	</div>
+</section>
+
+{
+	list.map(({ id, title, place, text, alt = [], services, area, year, client, photos, sample }, index) => (
+		<>
+			<RailMark id={id} name={title} text={sample ? servicePages[lang][services[0]].title : place} />
+			<article class:list={['project', index % 2 === 0 ? 'section--soft' : 'section--dark']} aria-labelledby={`${id}-title`}>
+				<div class="container-wide">
+					<div class="photo">
+						{photos[0] ? (
+							<Picture
+								src={photos[0]}
+								alt={alt[0] ?? title}
+								formats={['avif', 'webp']}
+								fallbackFormat="webp"
+								widths={widths(photos[0], [640, 960, 1440, 2160])}
+								sizes="(max-width: 1520px) 92vw, 1440px"
+								loading={index === 0 ? 'eager' : 'lazy'}
+							/>
+						) : (
+							<p class="blank">{t.sample.photo}</p>
+						)}
+					</div>
+
+					<div class="details">
+						<div>
+							{sample && <p class="tag tag--yellow">{t.sample.note}</p>}
+							<h2 id={`${id}-title`}>{title}</h2>
+							<p class="text">{text}</p>
+						</div>
+						<dl>
+							<div><dt>{t.place}</dt><dd>{place}</dd></div>
+							<div>
+								<dt>{t.services}</dt>
+								<dd>
+									{services.map((service, i) => <>{i > 0 && ', '}<a href={routes[lang][service]}>{servicePages[lang][service].title}</a></>)}
+								</dd>
+							</div>
+							{area && <div><dt>{t.area}</dt><dd>{typeof area === 'number' ? `${area.toLocaleString(lang)} m²` : area}</dd></div>}
+							{year && <div><dt>{t.year}</dt><dd>{year}</dd></div>}
+							{client && <div><dt>{t.role}</dt><dd>{t.subcontractor(client)}</dd></div>}
+						</dl>
+					</div>
+
+					{photos.length > 1 && (
+						<ul class="more" role="list">
+							{photos.slice(1).map((photo, i) => (
+								<li>
+									{photo ? (
+										<Picture
+											src={photo}
+											alt={alt[i + 1] ?? `${title}, ${i + 2}`}
+											formats={['avif', 'webp']}
+											fallbackFormat="webp"
+											widths={widths(photo, [480, 800, 1200])}
+											sizes="(max-width: 680px) 92vw, (max-width: 1520px) 46vw, 720px"
+											loading="lazy"
+										/>
+									) : (
+										<p class="blank">{t.sample.photo}</p>
+									)}
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			</article>
+		</>
+	))
+}
+
+<ContactBand lang={lang} />
+
+<style>
+	.intro {
+		padding-block: calc(5.5rem + var(--space-16)) var(--section-space); /* clears the header */
+	}
+
+	h1 {
+		font-size: clamp(3.75rem, 15vw, 15rem);
+		line-height: 0.95;
+	}
+
+	.lead {
+		max-width: 44ch;
+		margin-top: var(--space-8);
+		color: var(--color-text-muted);
+		font-size: var(--text-xl);
+	}
+
+	.project {
+		padding-block: var(--section-space);
+	}
+
+	/* The page is dark, so the light sections need the light values back. */
+	.project.section--soft {
+		--color-text: var(--color-brand-black);
+		--color-text-muted: var(--color-gray-700);
+		--color-border: var(--color-gray-300);
+	}
+
+	/* One corner is cut at 45°, as on the services. */
+	.photo {
+		--cut: clamp(var(--space-12), 9vw, 9rem);
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
+		clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+	}
+
+	/* Without this the image has no definite height to fill. */
+	.photo :global(picture),
+	.more :global(picture) {
+		display: contents;
+	}
+
+	.photo :global(img),
+	.more :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.details {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-10) var(--space-16);
+		margin-top: var(--space-10);
+	}
+
+	.tag {
+		margin-bottom: var(--space-5);
+	}
+
+	h2 {
+		font-size: var(--text-5xl);
+	}
+
+	.text {
+		max-width: 46ch;
+		margin-top: var(--space-5);
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	dl {
+		margin: 0;
+	}
+
+	dl > div {
+		display: grid;
+		grid-template-columns: minmax(7rem, 1fr) 2fr;
+		align-items: baseline;
+		gap: var(--space-6);
+		padding-block: var(--space-4);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	dl > div:last-child {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	dt {
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+	}
+
+	dd {
+		margin: 0;
+		font-size: var(--text-lg);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	dd a {
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-strong);
+		text-underline-offset: 0.25em;
+	}
+
+	/* Two in a row; an odd last photo takes the whole row. */
+	.more {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--grid-gap);
+		margin: var(--space-12) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.more li {
+		overflow: hidden;
+		aspect-ratio: 3 / 2;
+	}
+
+	.more li:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+		aspect-ratio: 16 / 9;
+	}
+
+	.blank {
+		display: grid;
+		max-width: none;
+		height: 100%;
+		place-items: center;
+		background: var(--color-border);
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+	}
+
+	@media (max-width: 900px) {
+		.intro {
+			padding-top: calc(4.5rem + var(--space-10));
+		}
+
+		.photo {
+			aspect-ratio: 4 / 3;
+		}
+
+		.details {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 680px) {
+		.more {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.more li:last-child:nth-child(odd) {
+			aspect-ratio: 3 / 2;
+		}
+	}
+</style>

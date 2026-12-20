@@ -1,6 +1,4 @@
-/* Shared site facts and routes.
-   Routes marked "planned" do not exist yet and currently resolve to the 404 page.
-   Remove the marker when the page is built. */
+/* Shared site facts and routes. */
 
 export const contact = {
 	email: 'office@dachwerk.hr',
@@ -36,7 +34,7 @@ export const routes = {
 		repairs: '/hr/sanacije/',
 		about: '/hr/o-nama/', // Croatian only
 		calculator: '/hr/kalkulator/',
-		projects: '/hr/projekti/', // planned
+		projects: '/hr/projekti/',
 		contact: '/hr/kontakt/',
 		imprint: '/hr/impresum/',
 		privacy: '/hr/privatnost/',
@@ -49,7 +47,7 @@ export const routes = {
 		metalwork: '/de/spenglerarbeiten/',
 		repairs: '/de/sanierung/',
 		calculator: '/de/dach-konfigurator/',
-		projects: '/de/projekte/', // planned
+		projects: '/de/projekte/',
 		contact: '/de/kontakt/',
 		imprint: '/de/impressum/',
 		privacy: '/de/datenschutz/',

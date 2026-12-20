@@ -1,0 +1,46 @@
+export const projectsContent = {
+	hr: {
+		meta: {
+			title: 'Projekti – DACHWERK',
+			description: 'Krovovi na kojima smo radili: ravni i kosi krovovi, limarija i sanacije.',
+		},
+		title: 'Projekti',
+		rail: 'Krovovi na kojima smo radili',
+		lead: 'Krovovi na kojima smo radili. Uz svaki piše gdje je, što smo radili i koliki je.',
+		empty: 'Fotografije naših radova uskoro stižu na ovu stranicu.',
+		place: 'Mjesto',
+		services: 'Radovi',
+		area: 'Površina',
+		year: 'Godina',
+		role: 'Naša uloga',
+		subcontractor: (client) => `Podizvođač za ${client}`,
+		sample: {
+			title: 'Naziv projekta',
+			text: 'Dvije do tri rečenice: kakav je krov bio, što je trebalo napraviti i što je bilo posebno.',
+			photo: 'Mjesto za fotografiju',
+			note: 'Prazno mjesto, vidi se samo lokalno',
+		},
+	},
+	de: {
+		meta: {
+			title: 'Projekte – DACHWERK',
+			description: 'Dächer, an denen wir gearbeitet haben: Flachdach, Steildach, Spenglerei und Sanierung.',
+		},
+		title: 'Projekte',
+		rail: 'Unsere Arbeiten',
+		lead: 'Dächer, an denen wir gearbeitet haben. Bei jedem steht, wo es ist, was wir gemacht haben und wie groß es ist.',
+		empty: 'Fotos unserer Arbeiten folgen in Kürze.',
+		place: 'Ort',
+		services: 'Arbeiten',
+		area: 'Fläche',
+		year: 'Jahr',
+		role: 'Unsere Rolle',
+		subcontractor: (client) => `Subunternehmer für ${client}`,
+		sample: {
+			title: 'Name des Projekts',
+			text: 'Zwei bis drei Sätze: wie das Dach war, was zu tun war und was besonders war.',
+			photo: 'Platz für ein Foto',
+			note: 'Leerer Platz, nur lokal sichtbar',
+		},
+	},
+};
