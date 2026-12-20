@@ -26,6 +26,8 @@ export const routes = {
 		flat: '/hr/ravni-krovovi/',
 		pitched: '/hr/kosi-krovovi/',
 		metalwork: '/hr/limarija/',
+		repairs: '/hr/sanacije/',
+		about: '/hr/o-nama/', // Croatian only
 		calculator: '/hr/kalkulator/',
 		projects: '/hr/projekti/', // planned
 		contact: '/hr/kontakt/',
@@ -36,6 +38,7 @@ export const routes = {
 		flat: '/de/flachdach/',
 		pitched: '/de/steildach/',
 		metalwork: '/de/spenglerarbeiten/',
+		repairs: '/de/sanierung/',
 		calculator: '/de/dach-konfigurator/',
 		projects: '/de/projekte/', // planned
 		contact: '/de/kontakt/',

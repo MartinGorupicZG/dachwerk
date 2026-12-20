@@ -1,0 +1,214 @@
+---
+import ContactBand from './ContactBand.astro';
+import { routes } from '../../config/site.js';
+import { aboutContent as t } from '../../i18n/about.js';
+---
+
+<section class="intro section--dark">
+	<div class="container-wide">
+		<h1>{t.title}</h1>
+		<p class="lead">{t.lead}</p>
+	</div>
+</section>
+
+<section class="section section--soft" aria-labelledby="name-title">
+	<div class="container-wide">
+		<h2 id="name-title">{t.name.title}</h2>
+		<dl class="parts">
+			{
+				t.name.parts.map(({ word, meaning }) => (
+					<div>
+						<dt lang="de">{word}</dt>
+						<dd>{meaning}</dd>
+					</div>
+				))
+			}
+		</dl>
+		<div class="columns">
+			<p class="answer">{t.name.answer}</p>
+			<p class="reason">{t.name.reason}</p>
+		</div>
+	</div>
+</section>
+
+<section class="section section--dark" aria-labelledby="story-title">
+	<div class="container-wide">
+		<h2 id="story-title">{t.story.title}</h2>
+		<ol class="story" role="list">
+			{t.story.items.map((item) => <li><h3>{item.when}</h3><p>{item.text}</p></li>)}
+		</ol>
+	</div>
+</section>
+
+<section class="section section--graphite" aria-labelledby="work-title">
+	<div class="container-wide columns">
+		<div>
+			<h2 id="work-title">{t.work.title}</h2>
+			<p class="text">{t.work.text}</p>
+		</div>
+		<ul class="work" role="list">
+			{
+				t.work.items.map((item) => (
+					<li>
+						<a href={routes.hr[item.id]}>
+							<strong>{item.name}</strong>
+							<span>{item.text}</span>
+							<span class="arrow" aria-hidden="true">→</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>
+
+<ContactBand lang="hr" />
+
+<style>
+	.intro {
+		padding-block: calc(5.5rem + var(--space-16)) var(--section-space); /* clears the header */
+	}
+
+	h1 {
+		font-size: clamp(3.75rem, 15vw, 15rem);
+		line-height: 0.95;
+	}
+
+	.lead {
+		max-width: 44ch;
+		margin-top: var(--space-8);
+		color: var(--color-text-muted);
+		font-size: var(--text-xl);
+	}
+
+	.parts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-8) var(--space-16);
+		margin-block: var(--space-12);
+	}
+
+	.parts > div {
+		padding-top: var(--space-6);
+		border-top: 0.5rem solid var(--color-accent);
+	}
+
+	dt {
+		font-size: clamp(4.5rem, 15vw, 14rem);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		line-height: 1;
+	}
+
+	dd {
+		margin: var(--space-3) 0 0;
+		font-size: var(--text-2xl);
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-8) var(--space-16);
+	}
+
+	.answer {
+		max-width: 34ch;
+		font-size: var(--text-xl);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.reason {
+		max-width: 46ch;
+		font-size: var(--text-lg);
+	}
+
+	.story,
+	.work {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.story {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-10) var(--space-8);
+		margin-top: var(--space-12);
+	}
+
+	.story li {
+		padding-top: var(--space-5);
+		border-top: var(--border-width-strong) solid var(--color-accent);
+	}
+
+	.story h3 {
+		font-size: var(--text-2xl);
+	}
+
+	.story p,
+	.text {
+		margin-top: var(--space-4);
+		color: var(--color-text-muted);
+	}
+
+	.text {
+		max-width: 46ch;
+		font-size: var(--text-lg);
+	}
+
+	.work a {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-1) var(--space-6);
+		padding-block: var(--space-5);
+		border-top: var(--border-width) solid var(--color-border);
+		text-decoration: none;
+	}
+
+	.work li:last-child a {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	.work strong {
+		font-size: var(--text-xl);
+	}
+
+	.work span {
+		grid-column: 1;
+		color: var(--color-text-muted);
+	}
+
+	.work .arrow {
+		grid-area: 1 / 2 / 3;
+		align-self: center;
+		color: var(--color-accent);
+		font-size: var(--text-2xl);
+		transition: transform var(--duration-fast);
+	}
+
+	.work a:hover .arrow {
+		transform: translateX(0.25rem);
+	}
+
+	@media (max-width: 900px) {
+		.intro {
+			padding-top: calc(4.5rem + var(--space-10));
+		}
+
+		.columns {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.story {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 680px) {
+		.parts,
+		.story {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

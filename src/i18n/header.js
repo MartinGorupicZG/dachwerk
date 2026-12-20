@@ -11,6 +11,7 @@ export const headerContent = {
 			{ label: 'Usluge', href: routes.hr.services },
 			{ label: 'Kalkulator', href: routes.hr.calculator },
 			{ label: 'Projekti', href: routes.hr.projects },
+			{ label: 'O nama', href: routes.hr.about },
 			{ label: 'Kontakt', href: routes.hr.contact },
 		],
 	},

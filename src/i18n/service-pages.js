@@ -1,5 +1,5 @@
 /* Texts of the service subpages (components/sections/ServicePage.astro), keyed by the
-   service ids from services.js. Name only materials that DACHWERK really installs. */
+   service ids from services.js; 'repairs' uses the same layout with its own labels. Name only materials that DACHWERK really installs. */
 export const servicePageLabels = {
 	hr: { inquiry: 'Pošalji upit', calculator: 'Izračunaj cijenu', suits: 'Dobar izbor za', pros: 'Prednosti', cons: 'Na što paziti', faq: 'Česta pitanja', callTitle: 'Trebaš pregled krova?', call: 'Nazovi' },
 	de: { inquiry: 'Anfrage senden', calculator: 'Preis berechnen', suits: 'Gute Wahl für', pros: 'Vorteile', cons: 'Worauf es ankommt', faq: 'Häufige Fragen', callTitle: 'Brauchen Sie eine Dachprüfung?', call: 'Anrufen' },
@@ -63,7 +63,7 @@ export const servicePages = {
 				description: 'Novi pokrovi i obnova kosih krovova: crijep, šindra i falcani lim. Usporedba pokrova, prednosti, kratka povijest i česta pitanja.',
 			},
 			title: 'Kosi krov',
-			lead: 'Postavljamo i obnavljamo kose krovove, od podloge i letvi do pokrova i limenih opšava.',
+			lead: 'Izrađujemo, pokrivamo i obnavljamo kose krovove, od drvene konstrukcije do pokrova i limenih opšava.',
 			about: {
 				title: 'Što je kosi krov?',
 				text: 'Krov s nagibom niz koji voda brzo otječe do oluka. Pokrov odvodi većinu kiše i snijega, a folija ispod njega hvata ono što vjetar ipak unese. Zrak između slojeva suši vlagu i štiti drvo.',
@@ -101,6 +101,7 @@ export const servicePages = {
 			},
 			faq: [
 				{ q: 'Koji je nagib potreban?', a: 'Ovisi o pokrovu i proizvođaču. Crijep obično traži veći nagib, falcani lim može i na sasvim blag. Kod manjeg nagiba važnija je i izvedba sloja ispod pokrova.' },
+				{ q: 'Izrađujete li i krovnu konstrukciju?', a: 'Da. Krojimo i postavljamo drvenu konstrukciju, pa cijeli krov može izvesti ista ekipa.' },
 				{ q: 'Može li se crijep zamijeniti limom?', a: 'Često može, a lim je znatno lakši od crijepa. Treba prilagoditi podlogu, prozračivanje i opšave, što provjeravamo na pregledu.' },
 				{ q: 'Mora li se mijenjati cijeli krov ako propušta?', a: 'Ne mora. Uzrok je često na opšavu, u uvali ili na nekoliko crijepova, pa je dovoljan popravak.' },
 				{ q: 'Je li limeni krov bučan na kiši?', a: 'Na punoj oplati i s izolacijom zvuk je puno tiši nego na limu bez podloge. Razdjelni sloj ga dodatno prigušuje.' },
@@ -156,6 +157,57 @@ export const servicePages = {
 				{ q: 'Radite li opšave po mjeri?', a: 'Da. Za jednostavne detalje često su dovoljni gotovi opšavi, a za ostale se lim savija prema izmjeri.' },
 				{ q: 'Zašto voda prelijeva oluk?', a: 'Najčešće je začepljen, ima premalen pad ili je premalen za površinu krova. Uzrok provjeravamo na licu mjesta.' },
 				{ q: 'Što je falcanje?', a: 'Spajanje limenih traka prijevojem rubova. Spoj stoji iznad plohe po kojoj teče voda, a pričvršćenje ostaje skriveno.' },
+			],
+		},
+		repairs: {
+			meta: {
+				title: 'Popravak i sanacija krova – DACHWERK',
+				description: 'Krov propušta ili je dotrajao? Popravci i sanacije ravnih i kosih krovova te limarije. Znakovi oštećenja, popravak ili obnova i česta pitanja.',
+			},
+			labels: { suits: 'Česti znakovi', pros: 'Popravak je često dovoljan', cons: 'Obnova se više isplati' },
+			title: 'Sanacije',
+			lead: 'Popravljamo i obnavljamo ravne krovove, kose krovove i limariju. Prvo tražimo uzrok, a onda predlažemo rješenje.',
+			about: {
+				title: 'Krov propušta?',
+				text: 'Mjesto na kojem voda kaplje često nije mjesto na kojem ulazi. Kroz slojeve krova može putovati metrima. Zato ne krpamo mrlju na stropu, nego tražimo gdje voda stvarno ulazi.',
+				layersTitle: 'Što možeš napraviti odmah',
+				layers: [
+					{ name: 'Nazovi nas', text: 'Opiši što se događa i dogovaramo dolazak.' },
+					{ name: 'Skupi vodu', text: 'Podmetni posudu i skloni stvari ispod tog mjesta.' },
+					{ name: 'Pazi na struju', text: 'Ako je voda blizu rasvjete ili utičnica, isključi taj strujni krug i ne diraj mokre uređaje.' },
+					{ name: 'Fotografiraj', text: 'Slikaj mrlju iznutra i zapiši kad se pojavila.' },
+					{ name: 'Ne penji se na krov', text: 'Mokar ili oštećen krov je opasan.' },
+				],
+			},
+			materials: {
+				title: 'Što popravljamo',
+				text: 'Od jednog spoja do cijelog krova.',
+				items: [
+					{ name: 'Ravni krovovi', text: 'Popravljamo spojeve, mjehure i pukotine, rubove, prodore i slivnike. Ako je izolacija mokra, taj se dio otvara i mijenja.', suits: 'mjehuri, otvoreni spojevi, voda koja dugo stoji' },
+					{ name: 'Kosi krovovi', text: 'Mijenjamo napukli ili pomaknuti crijep, oštećenu šindru, dotrajale letve i foliju.', suits: 'komadi crijepa u oluku, vlaga u potkrovlju, svjetlo kroz krov' },
+					{ name: 'Limarija', text: 'Obnavljamo opšave dimnjaka i zidova, uvale, rubne limove i oluke.', suits: 'mrlja uz dimnjak, hrđa, oluk koji prelijeva' },
+				],
+			},
+			balance: {
+				title: 'Popravak ili obnova?',
+				pros: ['Oštećenje je na jednom mjestu.', 'Slojevi ispod su suhi.', 'Ostatak krova je u dobrom stanju.', 'Uzrok je opšav, spoj ili nekoliko crijepova.'],
+				cons: ['Krov propušta na više mjesta.', 'Izolacija je mokra na većoj površini.', 'Popravci se ponavljaju svake godine.', 'Materijal je dotrajao ili želiš bolju izolaciju.'],
+			},
+			history: {
+				title: 'Kako radimo',
+				items: [
+					{ when: '1. Pregled', text: 'Pregledamo krov i potkrovlje te tražimo mjesto ulaska vode.' },
+					{ when: '2. Prijedlog', text: 'Objašnjavamo uzrok i kažemo je li dovoljan popravak ili treba obnova.' },
+					{ when: '3. Ponuda', text: 'Dobivaš popis radova i cijenu prije početka.' },
+					{ when: '4. Izvedba', text: 'Popravljamo uzrok i na kraju provjeravamo spojeve i odvodnju.' },
+				],
+			},
+			faq: [
+				{ q: 'Je li pregled besplatan?', a: 'Osnovni pregled je besplatan, a mjesto i termin dogovaramo unaprijed.' },
+				{ q: 'Može li se krov popravljati zimi ili po kiši?', a: 'Ovisi o materijalu i vremenu. Mnogi spojevi traže suhu podlogu i dovoljnu temperaturu. Ponekad se krov prvo privremeno zaštiti, a trajni popravak slijedi kad vrijeme dopusti.' },
+				{ q: 'Koliko košta popravak?', a: 'Ovisi o uzroku, pristupu krovu i materijalu. Nakon pregleda dobivaš ponudu, a fotografije uz upit pomažu nam u prvoj procjeni.' },
+				{ q: 'Pokriva li osiguranje štetu?', a: 'Ovisi o polici i uzroku štete. Fotografiraj štetu prije popravka i prijavi je osiguranju što prije.' },
+				{ q: 'Može li se pri obnovi dodati izolacija?', a: 'Često može, i to je najbolji trenutak jer je krov ionako otvoren. Treba provjeriti visinu rubova, prozračivanje i nosivost.' },
 			],
 		},
 	},
@@ -309,6 +361,57 @@ export const servicePages = {
 				{ q: 'Gibt es Anschlüsse nach Maß?', a: 'Ja. Für einfache Details genügen oft fertige Bleche, für die übrigen wird das Blech nach Aufmaß gekantet.' },
 				{ q: 'Warum läuft die Dachrinne über?', a: 'Meist ist sie verstopft, hat zu wenig Gefälle oder ist für die Dachfläche zu klein. Die Ursache prüfen wir vor Ort.' },
 				{ q: 'Was ist Falzen?', a: 'Das Verbinden von Blechbahnen durch Umbiegen der Ränder. Die Naht liegt über der wasserführenden Fläche, die Befestigung bleibt verdeckt.' },
+			],
+		},
+		repairs: {
+			meta: {
+				title: 'Dachreparatur und Dachsanierung – DACHWERK',
+				description: 'Dach undicht oder in die Jahre gekommen? Reparatur und Sanierung von Flachdach, Steildach und Blechanschlüssen. Anzeichen, Entscheidungshilfe und häufige Fragen.',
+			},
+			labels: { suits: 'Häufige Anzeichen', pros: 'Eine Reparatur genügt oft', cons: 'Eine Sanierung lohnt sich eher' },
+			title: 'Sanierung',
+			lead: 'Wir reparieren und sanieren Flachdächer, Steildächer und Blechanschlüsse. Erst suchen wir die Ursache, dann schlagen wir eine Lösung vor.',
+			about: {
+				title: 'Ist das Dach undicht?',
+				text: 'Wo es tropft, dringt das Wasser oft gar nicht ein. Es kann in den Schichten des Daches meterweit wandern. Deshalb flicken wir nicht den Fleck an der Decke, sondern suchen die Stelle, an der das Wasser wirklich eintritt.',
+				layersTitle: 'Was Sie sofort tun können',
+				layers: [
+					{ name: 'Rufen Sie uns an', text: 'Beschreiben Sie, was passiert, und wir vereinbaren einen Termin.' },
+					{ name: 'Wasser auffangen', text: 'Stellen Sie ein Gefäß auf und räumen Sie den Bereich darunter frei.' },
+					{ name: 'Vorsicht, Strom', text: 'Ist Wasser in der Nähe von Leuchten oder Steckdosen, schalten Sie den Stromkreis ab und berühren Sie keine nassen Geräte.' },
+					{ name: 'Fotografieren', text: 'Machen Sie innen Fotos vom Fleck und notieren Sie, wann er entstanden ist.' },
+					{ name: 'Nicht aufs Dach steigen', text: 'Ein nasses oder beschädigtes Dach ist gefährlich.' },
+				],
+			},
+			materials: {
+				title: 'Was wir reparieren',
+				text: 'Von einer einzelnen Naht bis zum ganzen Dach.',
+				items: [
+					{ name: 'Flachdächer', text: 'Wir reparieren Nähte, Blasen und Risse, Ränder, Durchbrüche und Abläufe. Ist die Dämmung nass, wird der Bereich geöffnet und erneuert.', suits: 'Blasen, offene Nähte, lange stehendes Wasser' },
+					{ name: 'Steildächer', text: 'Wir ersetzen gerissene oder verschobene Ziegel, beschädigte Schindeln, morsche Latten und Bahnen.', suits: 'Ziegelstücke in der Rinne, Feuchtigkeit im Dachgeschoss, Licht durch das Dach' },
+					{ name: 'Blechanschlüsse', text: 'Wir erneuern Kamin- und Wandanschlüsse, Kehlen, Randbleche und Dachrinnen.', suits: 'Fleck am Kamin, Rost, überlaufende Dachrinne' },
+				],
+			},
+			balance: {
+				title: 'Reparatur oder Sanierung?',
+				pros: ['Der Schaden ist auf eine Stelle begrenzt.', 'Die Schichten darunter sind trocken.', 'Das übrige Dach ist in gutem Zustand.', 'Ursache ist ein Anschluss, eine Naht oder einzelne Ziegel.'],
+				cons: ['Das Dach ist an mehreren Stellen undicht.', 'Die Dämmung ist auf größerer Fläche nass.', 'Reparaturen wiederholen sich jedes Jahr.', 'Das Material ist verschlissen oder Sie wünschen eine bessere Dämmung.'],
+			},
+			history: {
+				title: 'So gehen wir vor',
+				items: [
+					{ when: '1. Prüfung', text: 'Wir prüfen Dach und Dachgeschoss und suchen die Eintrittsstelle.' },
+					{ when: '2. Vorschlag', text: 'Wir erklären die Ursache und sagen, ob eine Reparatur genügt oder eine Sanierung nötig ist.' },
+					{ when: '3. Angebot', text: 'Sie erhalten vor Beginn eine Liste der Arbeiten mit Preis.' },
+					{ when: '4. Ausführung', text: 'Wir beheben die Ursache und kontrollieren am Ende Anschlüsse und Entwässerung.' },
+				],
+			},
+			faq: [
+				{ q: 'Ist die Prüfung kostenlos?', a: 'Die einfache Dachprüfung ist kostenlos, Ort und Termin vereinbaren wir vorab.' },
+				{ q: 'Kann man im Winter oder bei Regen reparieren?', a: 'Das hängt von Material und Wetter ab. Viele Nähte brauchen einen trockenen Untergrund und ausreichende Temperatur. Manchmal wird das Dach zuerst provisorisch geschützt, die dauerhafte Reparatur folgt bei passendem Wetter.' },
+				{ q: 'Was kostet eine Reparatur?', a: 'Das hängt von Ursache, Zugang und Material ab. Nach der Prüfung erhalten Sie ein Angebot, Fotos zur Anfrage helfen uns bei der ersten Einschätzung.' },
+				{ q: 'Zahlt die Versicherung?', a: 'Das hängt vom Vertrag und der Ursache ab. Fotografieren Sie den Schaden vor der Reparatur und melden Sie ihn der Versicherung möglichst bald.' },
+				{ q: 'Lässt sich bei der Sanierung die Dämmung verbessern?', a: 'Oft ja, und es ist der beste Zeitpunkt, weil das Dach ohnehin geöffnet ist. Randhöhen, Belüftung und Tragfähigkeit müssen geprüft werden.' },
 			],
 		},
 	},

@@ -11,6 +11,7 @@ export const inspectionContent = {
 		},
 		book: 'Dogovori pregled',
 		notify: 'Javi mi kad krene',
+		repairs: 'Popravci i sanacije',
 	},
 	de: {
 		title: 'Wo ist das Dach undicht?',
@@ -23,5 +24,6 @@ export const inspectionContent = {
 		},
 		book: 'Prüfung vereinbaren',
 		notify: 'Benachrichtigen, wenn es losgeht',
+		repairs: 'Reparatur und Sanierung',
 	},
 };

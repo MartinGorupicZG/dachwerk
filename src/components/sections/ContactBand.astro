@@ -1,0 +1,40 @@
+---
+import { contact, routes } from '../../config/site.js';
+import { servicePageLabels } from '../../i18n/service-pages.js';
+
+/* Yellow closing band of the subpages: phone and inquiry. */
+const { lang = 'hr' } = Astro.props;
+const labels = servicePageLabels[lang];
+---
+
+<section class="call section--yellow" aria-labelledby="call-title">
+	<div class="container-wide">
+		<h2 id="call-title">{labels.callTitle}</h2>
+		<div class="cluster">
+			<a class="button button--large button--dark" href={contact.phoneHref}>{labels.call} {contact.phone}</a>
+			<a class="button button--large button--outline" href={`${routes[lang].contact}#upit`}>{labels.inquiry}</a>
+		</div>
+	</div>
+</section>
+
+<style>
+	.call {
+		--color-focus: var(--color-brand-black);
+		padding-block: var(--section-space-compact);
+	}
+
+	.call > div {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-8);
+	}
+
+	@media (max-width: 680px) {
+		.cluster,
+		.cluster .button {
+			width: 100%;
+		}
+	}
+</style>

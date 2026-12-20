@@ -60,6 +60,10 @@ const t = headerContent[lang];
 		height: var(--header-height);
 	}
 
+	.home {
+		flex-shrink: 0;
+	}
+
 	.home img {
 		width: 12rem;
 	}
@@ -77,6 +81,7 @@ const t = headerContent[lang];
 	}
 
 	.nav a {
+		white-space: nowrap;
 		position: relative;
 		padding-block: var(--space-3);
 		font-size: var(--text-sm);
@@ -186,6 +191,17 @@ const t = headerContent[lang];
 		width: 100%;
 		margin-top: var(--space-6);
 		color: var(--color-on-accent);
+	}
+
+	/* Small laptops: five links, languages and phone share one row. */
+	@media (max-width: 1100px) {
+		.bar {
+			gap: var(--space-6);
+		}
+
+		.nav {
+			gap: var(--space-4);
+		}
 	}
 
 	@media (max-width: 900px) {

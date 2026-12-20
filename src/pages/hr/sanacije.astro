@@ -1,0 +1,19 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
+import Header from '../../components/layout/Header.astro';
+import ServicePage from '../../components/sections/ServicePage.astro';
+import { routes } from '../../config/site.js';
+import { servicePages } from '../../i18n/service-pages.js';
+
+const alternates = { hr: routes.hr.repairs, de: routes.de.repairs };
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout lang="hr" {...servicePages.hr.repairs.meta} alternates={alternates} noindex>
+	<Header lang="hr" alternates={alternates} />
+	<main id="main">
+		<ServicePage lang="hr" id="repairs" />
+	</main>
+	<Footer lang="hr" />
+</Layout>

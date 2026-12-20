@@ -3,6 +3,7 @@ import { Picture } from 'astro:assets';
 import flat from '../../assets/images/usluga-ravni-krov-detalj.webp';
 import metalwork from '../../assets/images/usluga-limarija-kapi.webp';
 import pitched from '../../assets/images/usluga-kosi-krov-falc.webp';
+import ContactBand from './ContactBand.astro';
 import { contact, routes } from '../../config/site.js';
 import { servicePageLabels, servicePages } from '../../i18n/service-pages.js';
 import { servicesOverview } from '../../i18n/services-overview.js';
@@ -10,8 +11,8 @@ import { servicesOverview } from '../../i18n/services-overview.js';
 /* Whole content of a service subpage; its title is the h1. */
 const { lang = 'hr', id } = Astro.props;
 const t = servicePages[lang][id];
-const labels = servicePageLabels[lang];
-const photo = { flat, pitched, metalwork }[id];
+const labels = { ...servicePageLabels[lang], ...t.labels };
+const photo = { flat, pitched, metalwork }[id]; // repairs: none until there are real photos
 const inquiry = `${routes[lang].contact}#upit`;
 ---
 
@@ -22,21 +23,31 @@ const inquiry = `${routes[lang].contact}#upit`;
 			<p>{t.lead}</p>
 			<div class="cluster">
 				<a class="button button--large" href={inquiry}>{labels.inquiry}</a>
-				<a class="button button--large button--outline-light" href={routes[lang].calculator}>{labels.calculator}</a>
+				{
+					id === 'repairs' ? (
+						<a class="button button--large button--outline-light" href={contact.phoneHref}>{labels.call} {contact.phone}</a>
+					) : (
+						<a class="button button--large button--outline-light" href={routes[lang].calculator}>{labels.calculator}</a>
+					)
+				}
 			</div>
 		</div>
-		<div class="photo">
-			<Picture
-				src={photo}
-				alt={servicesOverview[lang].alt[id]}
-				formats={['avif', 'webp']}
-				fallbackFormat="webp"
-				widths={[640, 960, 1440, photo.width].filter((width) => width <= photo.width)}
-				sizes="(max-width: 1520px) 92vw, 1440px"
-				loading="eager"
-				fetchpriority="high"
-			/>
-		</div>
+		{
+			photo && (
+				<div class="photo">
+					<Picture
+						src={photo}
+						alt={servicesOverview[lang].alt[id]}
+						formats={['avif', 'webp']}
+						fallbackFormat="webp"
+						widths={[640, 960, 1440, photo.width].filter((width) => width <= photo.width)}
+						sizes="(max-width: 1520px) 92vw, 1440px"
+						loading="eager"
+						fetchpriority="high"
+					/>
+				</div>
+			)
+		}
 	</div>
 </section>
 
@@ -111,15 +122,7 @@ const inquiry = `${routes[lang].contact}#upit`;
 	</div>
 </section>
 
-<section class="call section--yellow" aria-labelledby="call-title">
-	<div class="container-wide">
-		<h2 id="call-title">{labels.callTitle}</h2>
-		<div class="cluster">
-			<a class="button button--large button--dark" href={contact.phoneHref}>{labels.call} {contact.phone}</a>
-			<a class="button button--large button--outline" href={inquiry}>{labels.inquiry}</a>
-		</div>
-	</div>
-</section>
+<ContactBand lang={lang} />
 
 <style>
 	/* The page is dark by default, so light sections need their own muted text. */
@@ -143,6 +146,11 @@ const inquiry = `${routes[lang].contact}#upit`;
 		justify-content: space-between;
 		gap: var(--space-8);
 		margin-block: var(--space-8) var(--space-12);
+	}
+
+	.lead:last-child {
+		margin-bottom: 0;
+		padding-bottom: var(--section-space);
 	}
 
 	.lead p {
@@ -328,19 +336,6 @@ const inquiry = `${routes[lang].contact}#upit`;
 		max-width: 60ch;
 		padding-bottom: var(--space-6);
 		color: var(--color-text-muted);
-	}
-
-	.call {
-		--color-focus: var(--color-brand-black);
-		padding-block: var(--section-space-compact);
-	}
-
-	.call > div {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-8);
 	}
 
 	@media (max-width: 900px) {

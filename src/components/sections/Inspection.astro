@@ -12,7 +12,10 @@ const anySoon = Object.values(inspections).includes('soon');
 	<div class="container-wide">
 		<div class="heading">
 			<h2 id="inspection-title">{t.title}</h2>
-			<p>{t.text}</p>
+			<div>
+				<p>{t.text}</p>
+				<a class="more" href={routes[lang].repairs}>{t.repairs} <span aria-hidden="true">→</span></a>
+			</div>
 		</div>
 
 		<ul class="list" role="list">
@@ -64,6 +67,16 @@ const anySoon = Object.values(inspections).includes('soon');
 		max-width: 28ch;
 		color: var(--color-text-muted);
 		font-size: var(--text-lg);
+	}
+
+	.more {
+		display: inline-block;
+		margin-top: var(--space-3);
+		padding-block: var(--space-3);
+		font-weight: var(--font-weight-semibold);
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-strong);
+		text-underline-offset: 0.35em;
 	}
 
 	.list {

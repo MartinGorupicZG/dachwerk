@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
+import Header from '../../components/layout/Header.astro';
+import About from '../../components/sections/About.astro';
+import { aboutContent } from '../../i18n/about.js';
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page.
+     No German version, so the language switch leads to the German home page. -->
+<Layout lang="hr" {...aboutContent.meta} noindex>
+	<Header lang="hr" />
+	<main id="main">
+		<About />
+	</main>
+	<Footer lang="hr" />
+</Layout>
