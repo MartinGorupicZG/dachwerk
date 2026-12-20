@@ -1,0 +1,237 @@
+---
+import { Picture } from 'astro:assets';
+import photo from '../../assets/images/krov-iz-zraka.webp';
+import thermal from '../../assets/images/krov-iz-zraka-termo.webp';
+import { inspections } from '../../config/site.js';
+import { inspectionContent } from '../../i18n/inspection.js';
+import { thermalContent, thermalSpots } from '../../i18n/thermal.js';
+
+/* Stands in the slot of Services. The same roof twice, photo below and thermal image
+   above; scrolling moves the edge between them while the view flies along the roof. */
+const { lang = 'hr' } = Astro.props;
+const t = thermalContent[lang];
+const sizes = 'max(100vw, 140svh)';
+---
+
+<section class="thermal section--graphite" aria-labelledby="thermal-title" data-thermal>
+	<div class="screen">
+		<div class="container-wide heading">
+			<h2 id="thermal-title">{t.title}</h2>
+			<div>
+				<p class="tags">
+					<span class="tag tag--yellow">{t.simulation}</span>
+					{inspections.drone === 'soon' && <span class="tag soon">{inspectionContent[lang].status.soon}</span>}
+				</p>
+				<p class="text">{t.text}</p>
+			</div>
+		</div>
+
+		<div class="frame" role="img" aria-label={t.alt}>
+			<div class="roof">
+				<Picture src={photo} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1280, 1920, photo.width]} sizes={sizes} loading="lazy" />
+				<div class="heat">
+					<Picture src={thermal} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1200, thermal.width]} sizes={sizes} loading="lazy" />
+				</div>
+				<span class="edge"></span>
+				{
+					thermalSpots.map((spot) => (
+						<span class:list={['spot', { flip: spot.flip }]} style={`--x: ${spot.x}; --y: ${spot.y}`}>
+							<span class="label">
+								<strong>{spot.difference}</strong>
+								{spot.position}
+							</span>
+						</span>
+					))
+				}
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
+
+	const START = 0.35; // the scan starts this many screens before the section fills the screen …
+	const HOLD = 0.45; // … and ends this many screens before it scrolls on
+
+	trackScroll(document.querySelector('[data-thermal]'), ({ top, height }, screen) => {
+		const scan = clamp((START * screen - top) / (height - screen * (1 + HOLD - START)));
+		return { '--scan': scan.toFixed(4), '--pan': scan.toFixed(4) };
+	});
+</script>
+
+<style>
+	/* Values without a script or with reduced motion: the finished thermal image. */
+	.thermal {
+		--scan: 1;
+		--pan: 0.5;
+		position: relative;
+	}
+
+	.screen {
+		display: grid;
+		height: 100svh;
+		min-height: 34rem;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.thermal {
+			height: 300svh;
+		}
+
+		.screen {
+			position: sticky;
+			top: 0;
+		}
+	}
+
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-5) var(--space-16);
+		padding-block: clamp(2rem, 6svh, 4rem) clamp(1.25rem, 4svh, 2.5rem);
+	}
+
+	h2 {
+		max-width: 15ch;
+		font-size: var(--text-5xl);
+		line-height: var(--leading-none);
+	}
+
+	.tags {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.soon {
+		border-color: var(--color-white);
+		background: transparent;
+		color: var(--color-white);
+	}
+
+	.text {
+		max-width: 46ch;
+		margin-top: var(--space-3);
+		color: var(--color-text-muted);
+	}
+
+	.frame {
+		position: relative;
+		overflow: clip;
+		container-type: size;
+	}
+
+	/* Covers the frame; where it is wider, the view pans along the roof. */
+	.roof {
+		--width: max(100cqw, 100cqh * 16 / 9);
+		position: absolute;
+		top: 50%;
+		left: 0;
+		width: var(--width);
+		aspect-ratio: 16 / 9;
+		transform: translate(calc(var(--pan) * (100cqw - var(--width))), -50%);
+		will-change: transform;
+	}
+
+	.roof :global(picture) {
+		display: contents;
+	}
+
+	.roof :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.heat {
+		position: absolute;
+		inset: 0;
+		clip-path: inset(0 calc((1 - var(--scan)) * 100%) 0 0);
+	}
+
+	.edge {
+		position: absolute;
+		inset-block: 0;
+		left: calc(var(--scan) * 100%);
+		width: 0.25rem;
+		margin-left: -0.125rem;
+		background: var(--color-brand-yellow);
+		opacity: clamp(0, (1 - var(--scan)) * 50, 1);
+	}
+
+	/* Appears when the edge has passed it. */
+	.spot {
+		position: absolute;
+		top: calc(var(--y) * 1%);
+		left: calc(var(--x) * 1%);
+		width: 4.5rem;
+		height: 4.5rem;
+		margin: -2.25rem;
+		border: var(--border-width-strong) solid var(--color-white);
+		opacity: clamp(0, (var(--scan) * 100 - var(--x) - 1) / 4, 1);
+	}
+
+	.label {
+		position: absolute;
+		bottom: calc(100% + var(--space-2));
+		left: calc(var(--border-width-strong) * -1);
+		padding: var(--space-2) var(--space-3);
+		background: var(--color-brand-black);
+		color: var(--color-white);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+
+	.label strong {
+		display: block;
+		color: var(--color-brand-yellow);
+		font-size: var(--text-base);
+		font-weight: 500;
+	}
+
+	.flip .label {
+		right: calc(var(--border-width-strong) * -1);
+		left: auto;
+	}
+
+	@media (max-width: 680px) {
+		h2 {
+			font-size: var(--text-4xl);
+		}
+
+		.spot {
+			width: 3.5rem;
+			height: 3.5rem;
+			margin: -1.75rem;
+		}
+	}
+
+	/* Still image: the whole roof must fit a narrow screen, so only the marks remain. */
+	@media (prefers-reduced-motion: reduce) and (max-width: 900px) {
+		.screen {
+			height: auto;
+			min-height: 0;
+		}
+
+		.frame {
+			aspect-ratio: 16 / 9;
+		}
+
+		.spot {
+			width: 2rem;
+			height: 2rem;
+			margin: -1rem;
+		}
+
+		.label {
+			display: none;
+		}
+	}
+</style>
