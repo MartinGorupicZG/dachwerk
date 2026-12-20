@@ -1,0 +1,15 @@
+---
+/* Invisible mark in front of a section: ScrollRail draws a branch for it. It is separate
+   because the position of a pinned section is not its place in the page.
+   sub: the section belongs to the one before it and gets a shorter branch. */
+const { id, name, text, sub = false } = Astro.props;
+---
+
+<span class="mark" id={id} data-rail-mark={name} data-rail-text={text} data-rail-sub={sub ? '' : undefined}></span>
+
+<style>
+	/* Out of the flow, but still at the place where it stands. */
+	.mark {
+		position: absolute;
+	}
+</style>

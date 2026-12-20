@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/layout/Footer.astro';
 import Header from '../../components/layout/Header.astro';
+import RailMark from '../../components/layout/RailMark.astro';
 import Call from '../../components/sections/Call.astro';
 import Hero from '../../components/sections/Hero.astro';
 import Inspection from '../../components/sections/Inspection.astro';
@@ -21,11 +22,17 @@ import { routes } from '../../config/site.js';
 >
 	<Header lang="de" />
 	<main id="main">
+		<RailMark id="teil-1" name="Start" text="Worum es geht" />
 		<Hero lang="de" />
+		<RailMark id="teil-2" name="Unter dem Dach" text="Was man nicht sieht" />
 		<Slogan lang="de" />
+		<RailMark id="teil-3" name="Leistungen" text="Flachdach, Steildach, Blech" />
 		<Services lang="de">
+			<RailMark id="teil-4" name="Wärmebild" text="Drohne sucht feuchte Stellen" sub />
 			<Thermal lang="de" />
+			<RailMark id="teil-5" name="Dachprüfung" text="Wo das Dach undicht ist" sub />
 			<Inspection lang="de" />
+			<RailMark id="teil-6" name="Kontakt" text="Ein Anruf, wir sind da" />
 			<Call lang="de" />
 		</Services>
 	</main>

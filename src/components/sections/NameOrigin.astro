@@ -1,0 +1,232 @@
+---
+import { roofFrame } from '../../config/roof-frame.js';
+import { routes } from '../../config/site.js';
+import { aboutContent } from '../../i18n/about.js';
+
+/* Croatian only, like the "O nama" page: German speakers know what the name means.
+   The word opens as the page scrolls and the roof frame is put together inside it. */
+const { name } = aboutContent;
+const [dach, werk] = name.parts;
+---
+
+<section class="origin section--soft" aria-labelledby="origin-title" data-origin>
+	<div class="screen">
+		<h2 id="origin-title">{name.title}</h2>
+
+		<div class="stage">
+			<svg class="frame" viewBox={roofFrame.viewBox} style={`--ratio: ${roofFrame.ratio}`} aria-hidden="true">
+				{
+					roofFrame.pieces.map(({ at, faces }) => (
+						<g style={`--at: ${at}`}>{faces.map(({ shade, d }) => <path class={shade} d={d} />)}</g>
+					))
+				}
+			</svg>
+			<dl>
+				<div class="part dach">
+					<dt lang="de">Dach</dt>
+					<dd>{dach.meaning}</dd>
+				</div>
+				<div class="part werk">
+					<dt lang="de">werk</dt>
+					<dd>{werk.meaning}</dd>
+				</div>
+			</dl>
+		</div>
+
+		<div class="answer">
+			<p>{name.answer}</p>
+			<a href={routes.hr.about}>{name.more} <span aria-hidden="true">→</span></a>
+		</div>
+	</div>
+</section>
+
+<script>
+	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
+
+	const HOLD = 0.35; // the finished picture stays this many screens
+	const part = (progress, from, to) => clamp((progress - from) / (to - from));
+	const ease = (share) => share * share * (3 - 2 * share);
+
+	trackScroll(document.querySelector('[data-origin]'), ({ top, height }, screen) => {
+		const progress = clamp(-top / (height - screen * (1 + HOLD)));
+		return {
+			'--open': ease(part(progress, 0.06, 0.5)).toFixed(4),
+			'--build': part(progress, 0.22, 0.88).toFixed(4),
+			'--meaning': part(progress, 0.4, 0.55).toFixed(3),
+			'--answer': part(progress, 0.8, 0.95).toFixed(3),
+		};
+	});
+</script>
+
+<style>
+	/* Values without a script or with reduced motion: the finished picture. */
+	.origin {
+		--open: 1;
+		--build: 1;
+		--meaning: 1;
+		--answer: 1;
+	}
+
+	.screen {
+		position: relative;
+		display: grid;
+		height: 100svh;
+		min-height: 34rem;
+		grid-template-rows: auto minmax(0, 1fr);
+		gap: var(--space-6);
+		padding: clamp(1.5rem, 5svh, 3rem) var(--container-gutter);
+		overflow: clip;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.origin {
+			height: 330svh;
+		}
+
+		.screen {
+			position: sticky;
+			top: 0;
+		}
+	}
+
+	h2 {
+		font-size: var(--text-xl);
+		line-height: var(--leading-tight);
+	}
+
+	.stage {
+		position: relative;
+		container-type: size;
+	}
+
+	/* --em: the closed word fits the width (it is 4.24 em long) and leaves room for the frame. */
+	dl,
+	.frame {
+		--em: min(100cqw / 4.24, 30cqh);
+		--line: calc(var(--em) * 0.8);
+	}
+
+	dl {
+		position: relative;
+		height: 100%;
+		margin: 0;
+	}
+
+	.part {
+		position: absolute;
+		display: flex;
+		gap: var(--space-8);
+	}
+
+	/* Closed, both halves meet in the middle and read as one word. */
+	.dach {
+		--x: calc((1 - var(--open)) * (100cqw - var(--em) * 4.24) / 2);
+		--y: calc((1 - var(--open)) * (100cqh - var(--line)) / 2);
+		top: 0;
+		left: 0;
+	}
+
+	.werk {
+		--x: calc((1 - var(--open)) * (100cqw - var(--em) * 4.24) / -2);
+		--y: calc((1 - var(--open)) * (100cqh - var(--line)) / -2);
+		right: 0;
+		bottom: 0;
+		flex-direction: row-reverse;
+		align-items: end;
+	}
+
+	dt {
+		font-size: var(--em);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		line-height: 0.8;
+		white-space: nowrap;
+		transform: translate(var(--x), var(--y));
+	}
+
+	dd {
+		margin: 0;
+		font-size: var(--text-3xl);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		line-height: 1;
+		opacity: var(--meaning);
+	}
+
+	/* Between the words. On narrow screens it is wider than the screen and runs out on the right. */
+	.frame {
+		--height: calc(100cqh - var(--line) * 2 - var(--em) * 0.2);
+		position: absolute;
+		top: calc(var(--line) + var(--em) * 0.1);
+		left: 0;
+		width: max(100%, min(var(--height), 68cqw) * var(--ratio));
+		max-width: none;
+		height: var(--height);
+		overflow: visible;
+	}
+
+	g {
+		--here: clamp(0, (var(--build) - var(--at) * 0.9) * 10, 1);
+		opacity: min(1, var(--here) * 3);
+		transform: translateY(calc((1 - var(--here)) * -70px));
+	}
+
+	/* Thin outline in the colour of the face closes the gaps between parts of a beam. */
+	path {
+		stroke: currentcolor;
+		stroke-width: 0.6;
+		fill: currentcolor;
+	}
+
+	.top {
+		color: var(--color-brand-yellow);
+	}
+
+	/* Shaded sides: darker and slightly warmer, since plain dark yellow turns olive. */
+	.side {
+		color: oklch(from var(--color-brand-yellow) 0.72 0.15 78);
+	}
+
+	.end {
+		color: oklch(from var(--color-brand-yellow) 0.5 0.105 70);
+	}
+
+	.answer {
+		opacity: var(--answer);
+	}
+
+	@media (min-width: 901px) {
+		.answer {
+			position: absolute;
+			bottom: clamp(1.5rem, 5svh, 3rem);
+			left: var(--container-gutter);
+		}
+	}
+
+	.answer p {
+		max-width: 36ch;
+		font-size: var(--text-lg);
+	}
+
+	.answer a {
+		display: inline-block;
+		margin-top: var(--space-2);
+		padding-block: var(--space-3);
+		font-weight: var(--font-weight-semibold);
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-strong);
+		text-underline-offset: 0.35em;
+	}
+
+	@media (max-width: 680px) {
+		.part {
+			gap: var(--space-4);
+		}
+
+		dd {
+			font-size: var(--text-2xl);
+		}
+	}
+</style>

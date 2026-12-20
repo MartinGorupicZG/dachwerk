@@ -1,4 +1,5 @@
 ---
+import ScrollRail from './ScrollRail.astro';
 import { contact, routes } from '../../config/site.js';
 import { headerContent, languages } from '../../i18n/header.js';
 
@@ -42,6 +43,8 @@ const t = headerContent[lang];
 		<a class="button button--large menu-phone" href={contact.phoneHref}>{contact.phone}</a>
 	</nav>
 </header>
+
+<ScrollRail lang={lang} />
 
 <style>
 	.header {

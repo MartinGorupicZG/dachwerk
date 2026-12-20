@@ -2,9 +2,11 @@
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/layout/Footer.astro';
 import Header from '../../components/layout/Header.astro';
+import RailMark from '../../components/layout/RailMark.astro';
 import Call from '../../components/sections/Call.astro';
 import Hero from '../../components/sections/Hero.astro';
 import Inspection from '../../components/sections/Inspection.astro';
+import NameOrigin from '../../components/sections/NameOrigin.astro';
 import Slogan from '../../components/sections/Slogan.astro';
 import Services from '../../components/sections/Services.astro';
 import Thermal from '../../components/sections/Thermal.astro';
@@ -21,11 +23,19 @@ import { routes } from '../../config/site.js';
 >
 	<Header lang="hr" />
 	<main id="main">
+		<RailMark id="dio-1" name="Početak" text="Krovovi bez kompromisa" />
 		<Hero lang="hr" />
+		<RailMark id="dio-2" name="Ispod krova" text="Ono što se ne vidi" />
 		<Slogan lang="hr" />
+		<RailMark id="dio-3" name="Dachwerk" text="Što znači naše ime" />
+		<NameOrigin />
+		<RailMark id="dio-4" name="Usluge" text="Ravni i kosi krovovi, limarija" />
 		<Services lang="hr">
+			<RailMark id="dio-5" name="Termokamera" text="Dron traži vlažna mjesta" sub />
 			<Thermal lang="hr" />
+			<RailMark id="dio-6" name="Pregled krova" text="Gdje krov propušta" sub />
 			<Inspection lang="hr" />
+			<RailMark id="dio-7" name="Kontakt" text="Jedan poziv i eto nas" />
 			<Call lang="hr" />
 		</Services>
 	</main>

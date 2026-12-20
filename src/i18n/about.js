@@ -14,6 +14,7 @@ export const aboutContent = {
 		],
 		answer: 'Dachwerk je njemačka riječ za krovnu konstrukciju, drveni kostur koji nosi krov. Čita se „dahverk”.',
 		reason: 'Ime povezuje dvije strane našeg zanata: tesarstvo naučeno od djeda i krovopokrivanje naučeno u Njemačkoj.',
+		more: 'Naša priča',
 	},
 	story: {
 		title: '25 godina na krovu',
