@@ -7,9 +7,10 @@ import { inspections } from '../../config/site.js';
 import { inspectionContent } from '../../i18n/inspection.js';
 import { thermalContent, thermalReading } from '../../i18n/thermal.js';
 
-/* Stands in the slot of Services. A film of the drone and its thermal camera; the display
-   over it is drawn here, so the text stays sharp and translated. Without a script, with
-   reduced motion or when the browser blocks playback, the last picture stands in. */
+/* Stands in the slot of Services. A film of the drone and its thermal camera that runs
+   with the scroll: the section holds the screen and the scroll moves the film forward and
+   back. The display over it is drawn here, so the text stays sharp and translated.
+   Without a script or with reduced motion the last picture stands in. */
 const { lang = 'hr' } = Astro.props;
 const t = thermalContent[lang];
 const { difference, position, height, zoom } = thermalReading;
@@ -39,7 +40,6 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 			data-film={film}
 			data-film-small={filmSmall}
 			data-status={JSON.stringify(t.status)}
-			data-controls={JSON.stringify(t.controls)}
 			data-reading={JSON.stringify(thermalReading)}
 			data-length={lines.join('').length}
 		>
@@ -64,7 +64,6 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 					</p>
 				</div>
 			</div>
-			<button type="button" class="control" data-control hidden></button>
 		</div>
 	</div>
 </section>
@@ -76,15 +75,15 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 	const TYPING = 34; // characters per second
 	const CUT_FADE = 0.35;
 	const MOVE = 0.35; // seconds the reticle needs from one place to the next
+	const HOLD = 0.12; // share of the scroll at the end that keeps the last picture
 
-	const frame = document.querySelector('[data-frame]');
+	const section = document.querySelector('[data-thermal]');
+	const frame = section.querySelector('[data-frame]');
 	const video = frame.querySelector('video');
-	const control = frame.querySelector('[data-control]');
 	const statusLine = frame.querySelector('[data-status-line]');
 	const heightValue = frame.querySelector('[data-height]');
 	const zoomValue = frame.querySelector('[data-zoom]');
 	const status = JSON.parse(frame.dataset.status);
-	const controls = JSON.parse(frame.dataset.controls);
 	const reading = JSON.parse(frame.dataset.reading);
 	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
 	const mix = (a, b, share) => a + (b - a) * share;
@@ -107,6 +106,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		return place.map((value, i) => mix(before[i], value, share));
 	};
 
+	/* Everything follows the picture that is shown, not the scroll, so it never runs ahead. */
 	const draw = () => {
 		const time = video.currentTime;
 		const thermal = time - CUT;
@@ -115,6 +115,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		const since = phase === 'flight' ? time - 0.6 : phase === 'search' ? thermal : thermal - LOCK - MOVE;
 		const [x, y, size] = reticle(thermal);
 		const descent = clamp((thermal - 1.2) / 3.7) ** 2;
+		const end = video.duration && time >= video.duration - 0.05;
 
 		frame.dataset.phase = phase;
 		statusLine.textContent = line.slice(0, Math.max(0, Math.floor(since * TYPING)));
@@ -127,57 +128,65 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 			'--y': y.toFixed(2),
 			'--size': size.toFixed(2),
 			'--cut': thermal < 0 ? 0 : (1 - clamp(thermal / CUT_FADE)).toFixed(2),
-			'--typed': video.ended ? frame.dataset.length : Math.max(0, Math.floor((thermal - FOUND) * TYPING)),
+			'--typed': end ? frame.dataset.length : Math.max(0, Math.floor((thermal - FOUND) * TYPING)),
 		};
 		for (const name in values) frame.style.setProperty(name, values[name]);
 	};
 
-	const label = () => {
-		control.textContent = video.ended ? controls.replay : video.paused ? controls.play : controls.pause;
+	/* Second of the film for the current scroll position. */
+	const wanted = () => {
+		const { top, height } = section.getBoundingClientRect();
+		const progress = clamp(-top / Math.max(1, height - window.innerHeight));
+		return clamp(progress / (1 - HOLD)) * video.duration;
 	};
 
-	let stopped = false; // paused by the visitor, so scrolling must not start it again
-	let request = 0;
-	const loop = () => {
+	/* One seek at a time: a new one starts when the browser has shown the last. */
+	let running = false;
+	const step = () => {
+		if (!running) return;
+		const time = wanted();
+		if (!video.seeking && Math.abs(video.currentTime - time) > 0.02) video.currentTime = time;
 		draw();
-		if (!video.paused && !video.ended) request = requestAnimationFrame(loop);
+		requestAnimationFrame(step);
 	};
+
 	const load = () => {
 		if (video.src) return;
 		const wide = frame.clientWidth * window.devicePixelRatio > 1280 && !navigator.connection?.saveData;
 		video.src = wide ? frame.dataset.film : frame.dataset.filmSmall;
 		video.preload = 'auto';
 	};
-	const play = () => {
-		load();
-		video.play().catch(label); // blocked: the last picture stays and the button offers to start
-	};
 
-	video.addEventListener('playing', () => {
-		frame.classList.add('is-running');
-		cancelAnimationFrame(request);
-		loop();
-	});
-	for (const name of ['play', 'pause', 'ended']) video.addEventListener(name, label);
-	video.addEventListener('ended', draw);
-	control.addEventListener('click', () => {
-		stopped = !video.paused && !video.ended;
-		if (stopped) video.pause();
-		else play();
-	});
-	label();
-	control.hidden = false;
+	/* Some phones show no picture after a seek until the film has played once. */
+	video.addEventListener(
+		'loadeddata',
+		() => {
+			video.play().then(() => video.pause(), () => {});
+			frame.classList.add('is-running');
+		},
+		{ once: true },
+	);
 
 	new IntersectionObserver(([entry], observer) => {
 		if (!entry.isIntersecting || !motion.matches) return;
 		load();
 		observer.disconnect();
-	}, { rootMargin: '100% 0px' }).observe(frame);
+	}, { rootMargin: '100% 0px' }).observe(section);
 
+	/* The loop runs only while the section is on the screen. */
 	new IntersectionObserver(([entry]) => {
-		if (!entry.isIntersecting) return video.pause();
-		if (entry.intersectionRatio >= 0.6 && motion.matches && !stopped && !video.ended) play();
-	}, { threshold: [0, 0.6] }).observe(frame);
+		const visible = entry.isIntersecting && motion.matches && video.readyState >= 1;
+		if (visible === running) return;
+		running = visible;
+		if (running) step();
+	}).observe(section);
+	video.addEventListener('loadedmetadata', () => {
+		const { top, bottom } = section.getBoundingClientRect();
+		if (top < window.innerHeight && bottom > 0 && motion.matches && !running) {
+			running = true;
+			step();
+		}
+	});
 </script>
 
 <style>
@@ -192,10 +201,10 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		grid-template-rows: auto minmax(0, 1fr);
 	}
 
-	/* Holds the film on the screen for a while as the page scrolls. */
+	/* Holds the screen while the scroll runs the film. */
 	@media (prefers-reduced-motion: no-preference) {
 		.thermal {
-			height: 180svh;
+			height: 420svh; /* the film runs over the scroll */
 		}
 
 		.screen {
@@ -407,30 +416,6 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		line-height: 1.25;
 	}
 
-	.control {
-		position: absolute;
-		right: var(--edge);
-		bottom: var(--edge);
-		min-height: 2.75rem;
-		padding: 0 var(--space-4);
-		border: var(--border-width) solid var(--color-white);
-		background: var(--color-brand-black);
-		color: var(--color-white);
-		font: inherit;
-		cursor: pointer;
-		transition: background var(--duration-fast), color var(--duration-fast);
-	}
-
-	.control[hidden] {
-		display: none;
-	}
-
-	.control:hover {
-		border-color: var(--color-brand-yellow);
-		background: var(--color-brand-yellow);
-		color: var(--color-brand-black);
-	}
-
 	/* Upright frame: no room beside the target, so the readout stands above it,
 	   where the reticle ends at 38 % of the height. */
 	@container (max-aspect-ratio: 1) {
@@ -447,8 +432,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 			font-size: var(--text-xl);
 		}
 
-		.display,
-		.control {
+		.display {
 			font-size: var(--text-sm);
 		}
 

@@ -164,18 +164,13 @@ const driftStyle = [
 		};
 
 		gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-			/* The header is a sibling above the hero; hold it in place together with it. */
-			for (const [element, pinSpacing] of [[hero, true], [document.querySelector('[data-site-header]'), false]]) {
-				if (!element) continue;
-				ScrollTrigger.create({
-					trigger: hero,
-					pin: element,
-					pinSpacing,
-					start: () => measure().pinStart,
-					end: () => measure().release,
-					invalidateOnRefresh: true,
-				});
-			}
+			ScrollTrigger.create({
+				trigger: hero,
+				pin: hero,
+				start: () => measure().pinStart,
+				end: () => measure().release,
+				invalidateOnRefresh: true,
+			});
 
 			/* pathLength is 1000 rather than 1 because GSAP rounds pixel values. */
 			gsap

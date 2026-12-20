@@ -17,7 +17,6 @@ export const thermalContent = {
 		height: 'Visina',
 		status: { flight: 'Pregled ravnog krova', search: 'Tražim toplija mjesta', lock: 'Mjesto označeno' },
 		finding: 'Toplinska razlika',
-		controls: { pause: 'Pauza', play: 'Pokreni', replay: 'Ponovi' },
 	},
 	de: {
 		title: 'Wärme zeigt, wo man suchen muss.',
@@ -28,6 +27,5 @@ export const thermalContent = {
 		height: 'Höhe',
 		status: { flight: 'Flachdach-Inspektion', search: 'Suche wärmere Stellen', lock: 'Stelle markiert' },
 		finding: 'Temperaturdifferenz',
-		controls: { pause: 'Pause', play: 'Abspielen', replay: 'Wiederholen' },
 	},
 };

@@ -7,6 +7,9 @@ export const headerContent = {
 		nav: 'Glavna navigacija',
 		language: 'Odabir jezika',
 		menu: 'Izbornik',
+		close: 'Zatvori',
+		servicesTitle: 'Usluge',
+		contactTitle: 'Kontakt',
 		call: 'Nazovi',
 		links: [
 			{ label: 'Usluge', href: routes.hr.services },
@@ -22,6 +25,9 @@ export const headerContent = {
 		nav: 'Hauptnavigation',
 		language: 'Sprachauswahl',
 		menu: 'Menü',
+		close: 'Schließen',
+		servicesTitle: 'Leistungen',
+		contactTitle: 'Kontakt',
 		call: 'Anrufen',
 		links: [
 			{ label: 'Leistungen', href: routes.de.services },
