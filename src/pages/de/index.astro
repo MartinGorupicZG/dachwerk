@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/layout/Footer.astro';
 import Header from '../../components/layout/Header.astro';
+import CompanySchema from '../../components/layout/CompanySchema.astro';
 import RailMark from '../../components/layout/RailMark.astro';
 import Call from '../../components/sections/Call.astro';
 import Hero from '../../components/sections/Hero.astro';
@@ -20,6 +21,7 @@ import { inspections, routes } from '../../config/site.js';
 	alternates={{ hr: routes.hr.home, de: routes.de.home }}
 	noindex
 >
+	<CompanySchema lang="de" slot="head" />
 	<Header lang="de" />
 	<main id="main">
 		<RailMark id="teil-1" name="Start" text="Worum es geht" />

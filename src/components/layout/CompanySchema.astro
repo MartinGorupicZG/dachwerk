@@ -1,0 +1,35 @@
+---
+import { company, contact, routes } from '../../config/site.js';
+import { contactContent } from '../../i18n/contact.js';
+
+/* Company facts for search engines (schema.org), on the home pages only. Everything comes
+   from site.js; nothing is added that the site does not state, such as hours or ratings. */
+const { lang = 'hr' } = Astro.props;
+const [postalCode, ...locality] = company.city.split(' ');
+const site = Astro.site;
+
+const data = {
+	'@context': 'https://schema.org',
+	'@type': 'RoofingContractor',
+	'@id': new URL('/#tvrtka', site).href,
+	name: 'DACHWERK',
+	legalName: company.name,
+	url: new URL(routes[lang].home, site).href,
+	logo: new URL('/dachwerk-logo-primary.svg', site).href,
+	image: new URL('/dachwerk-og-image-1200x630.jpg', site).href,
+	telephone: contact.phone,
+	email: contact.email,
+	taxID: company.oib,
+	address: {
+		'@type': 'PostalAddress',
+		streetAddress: company.street,
+		postalCode,
+		addressLocality: locality.join(' '),
+		addressCountry: 'HR',
+	},
+	knowsLanguage: ['hr', 'de'],
+	areaServed: { '@type': 'Country', name: contactContent[lang].company.country },
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(data)} />

@@ -44,6 +44,8 @@ const ogImage = new URL('/dachwerk-og-image-1200x630.jpg', Astro.site);
 		<meta property="og:image:height" content="630" />
 		<meta name="twitter:card" content="summary_large_image" />
 
+		<slot name="head" />
+
 		{/* Both parts of Archivo, so Croatian headings do not change shape while loading. */}
 		{[archivo, archivoExt].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 	</head>

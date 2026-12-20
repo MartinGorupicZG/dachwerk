@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /email_assets/
+
+Sitemap: https://dachwerk.hr/sitemap.xml
