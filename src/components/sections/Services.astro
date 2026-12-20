@@ -2,7 +2,7 @@
 import { Picture } from 'astro:assets';
 import flat from '../../assets/images/usluga-ravni-krov-detalj.webp';
 import metalwork from '../../assets/images/usluga-limarija-kapi.webp';
-import pitched from '../../assets/images/usluga-kosi-krov-kuca.webp';
+import pitched from '../../assets/images/usluga-kosi-krov-falc.webp';
 import RisingText from '../graphics/RisingText.astro';
 import { routes } from '../../config/site.js';
 import { servicesContent } from '../../i18n/services.js';
@@ -37,7 +37,7 @@ const photos = { flat, pitched, metalwork };
 									alt={t.alt[item.id]}
 									formats={['avif', 'webp']}
 									fallbackFormat="webp"
-									widths={[480, 800, 1200, photos[item.id].width].filter((width) => width <= photos[item.id].width)}
+									widths={[480, 800, 1200, 1680, photos[item.id].width].filter((width) => width <= photos[item.id].width)}
 									sizes="(max-width: 900px) 92vw, (max-width: 1520px) 56vw, 840px"
 									loading="lazy"
 								/>

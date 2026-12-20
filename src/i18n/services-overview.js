@@ -7,7 +7,7 @@ export const servicesOverview = {
 		contact: 'Pošalji upit',
 		alt: {
 			flat: 'Rub ravnog krova s metalnom oblogom i osvijetljenom drvenom podgledom',
-			pitched: 'Kuća s kosim limenim krovom, krovnim prozorom i ostakljenim zabatom u sumrak',
+			pitched: 'Kosi krov od tamnog falcanog lima s krovnim prozorom, snjegobranom i olukom u sumrak',
 			metalwork: 'Ugao krova obložen tamnim limom s kapima kiše',
 		},
 	},
@@ -17,7 +17,7 @@ export const servicesOverview = {
 		contact: 'Anfrage senden',
 		alt: {
 			flat: 'Flachdachkante mit Metallverkleidung und beleuchteter Holzuntersicht',
-			pitched: 'Haus mit geneigtem Metalldach, Dachfenster und verglastem Giebel in der Dämmerung',
+			pitched: 'Steildach aus dunklem Stehfalzblech mit Dachfenster, Schneefang und Dachrinne in der Dämmerung',
 			metalwork: 'Mit dunklem Blech verkleidete Dachecke mit Regentropfen',
 		},
 	},
