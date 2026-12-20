@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
+import Header from '../../components/layout/Header.astro';
+import LegalPage from '../../components/sections/LegalPage.astro';
+import { legalAlternates, legalContent } from '../../i18n/legal.js';
+
+const alternates = legalAlternates('privacy');
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout lang="de" {...legalContent.de.privacy.meta} alternates={alternates} noindex>
+	<Header lang="de" alternates={alternates} />
+	<main id="main">
+		<LegalPage lang="de" page="privacy" />
+	</main>
+	<Footer lang="de" />
+</Layout>

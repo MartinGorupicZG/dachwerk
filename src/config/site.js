@@ -8,7 +8,11 @@ export const contact = {
 	phoneHref: 'tel:+385955915722',
 };
 
-/* As entered in the court register. */
+/* As entered in the court register. After the change to d.o.o. only name and capital
+   change here (and the director, if it does); OIB and MBS identify the same company.
+   Article 21 of the Companies Act (ZTD) also asks for the bank and the account number
+   on the website: fill in bank and iban. vatId only if registered for VAT.
+   Empty fields are left out of the pages. */
 export const company = {
 	name: 'DACH WERK j.d.o.o.',
 	street: 'Ulica Ante Kovačića 82 K',
@@ -16,6 +20,9 @@ export const company = {
 	oib: '81404107201',
 	mbs: '081518417',
 	capital: '1,00 €',
+	bank: '', // name and seat of the bank
+	iban: '',
+	vatId: '',
 	director: 'Martin Gorupić',
 };
 
@@ -31,6 +38,8 @@ export const routes = {
 		calculator: '/hr/kalkulator/',
 		projects: '/hr/projekti/', // planned
 		contact: '/hr/kontakt/',
+		imprint: '/hr/impresum/',
+		privacy: '/hr/privatnost/',
 	},
 	de: {
 		home: '/de/',
@@ -42,6 +51,8 @@ export const routes = {
 		calculator: '/de/dach-konfigurator/',
 		projects: '/de/projekte/', // planned
 		contact: '/de/kontakt/',
+		imprint: '/de/impressum/',
+		privacy: '/de/datenschutz/',
 	},
 };
 

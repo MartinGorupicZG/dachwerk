@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
+import Header from '../../components/layout/Header.astro';
+import LegalPage from '../../components/sections/LegalPage.astro';
+import { legalAlternates, legalContent } from '../../i18n/legal.js';
+
+const alternates = legalAlternates('imprint');
+---
+
+<!-- noindex: preview until the new site replaces the coming soon page. -->
+<Layout lang="hr" {...legalContent.hr.imprint.meta} alternates={alternates} noindex>
+	<Header lang="hr" alternates={alternates} />
+	<main id="main">
+		<LegalPage lang="hr" page="imprint" />
+	</main>
+	<Footer lang="hr" />
+</Layout>

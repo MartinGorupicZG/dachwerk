@@ -48,6 +48,10 @@ const facts = [
 		<dl>
 			{facts.map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
 		</dl>
+		<p class="legal-links">
+			<a href={routes[lang].imprint}>{t.imprint}</a>
+			<a href={routes[lang].privacy}>{t.privacy}</a>
+		</p>
 		<a class="to-top" href="#top">{t.top} <span aria-hidden="true">↑</span></a>
 	</div>
 </footer>
@@ -165,6 +169,21 @@ const facts = [
 	dd {
 		margin: 0;
 		color: var(--color-text);
+	}
+
+	.legal-links {
+		display: flex;
+		gap: var(--space-6);
+	}
+
+	.legal-links a {
+		padding-block: var(--space-3);
+		color: var(--color-text);
+		font-size: var(--text-sm);
+	}
+
+	.legal-links a:hover {
+		color: var(--color-accent);
 	}
 
 	.to-top {

@@ -1,5 +1,7 @@
 ---
 import '../styles/index.css';
+import archivo from '../assets/fonts/archivo-latin.woff2';
+import archivoExt from '../assets/fonts/archivo-latin-ext.woff2';
 
 const {
 	lang = 'hr',
@@ -42,12 +44,8 @@ const ogImage = new URL('/dachwerk-og-image-1200x630.jpg', Astro.site);
 		<meta property="og:image:height" content="630" />
 		<meta name="twitter:card" content="summary_large_image" />
 
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62.5..100,400;62.5..100,600;62.5..100,800&family=IBM+Plex+Mono:wght@400;500&display=swap"
-			rel="stylesheet"
-		/>
+		{/* Both parts of Archivo, so Croatian headings do not change shape while loading. */}
+		{[archivo, archivoExt].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 	</head>
 	<body>
 		<slot />

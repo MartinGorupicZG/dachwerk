@@ -1,5 +1,5 @@
 ---
-import { contact } from '../../config/site.js';
+import { contact, routes } from '../../config/site.js';
 import { inquiryContent } from '../../i18n/inquiry.js';
 
 /* The slot stands under the introduction, next to the form. */
@@ -70,7 +70,7 @@ const texts = { errors: t.errors, remove: t.remove, send: t.send, sending: t.sen
 
 			<div class="submit wide">
 				<button class="button button--large" type="submit">{t.send}</button>
-				<p class="field__hint">{t.privacy}</p>
+				<p class="field__hint">{t.privacy} <a href={routes[lang].privacy}>{t.privacyLink}</a></p>
 			</div>
 		</form>
 
