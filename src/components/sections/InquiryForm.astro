@@ -1,0 +1,446 @@
+---
+import { contact } from '../../config/site.js';
+import { inquiryContent } from '../../i18n/inquiry.js';
+
+/* The slot stands under the introduction, next to the form. */
+const { lang = 'hr' } = Astro.props;
+const t = inquiryContent[lang];
+const texts = { errors: t.errors, remove: t.remove, send: t.send, sending: t.sending, subject: t.subject, notify: t.notify, email: contact.email };
+---
+
+<div class="inquiry" id="upit">
+	<div class="intro">
+		<h2 id="inquiry-title">{t.title}</h2>
+		<p class="lead">{t.text}</p>
+		<slot />
+	</div>
+
+	<div class="panel">
+		<form action="/api/upit.php" method="post" enctype="multipart/form-data" aria-labelledby="inquiry-title" data-inquiry data-texts={JSON.stringify(texts)}>
+			<input type="hidden" name="lang" value={lang} />
+			<p class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+
+			<p class="field__hint wide">{t.required}</p>
+			<div class="field">
+				<label class="field__label" for="f-name">{t.name} *</label>
+				<input class="input" id="f-name" name="name" autocomplete="name" maxlength="100" required aria-describedby="e-name" />
+				<p class="field__error" id="e-name"></p>
+			</div>
+			<div class="field">
+				<label class="field__label" for="f-phone">{t.phone} *</label>
+				<input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" pattern="(.*[0-9]){6,}.*" required aria-describedby="e-phone" />
+				<p class="field__error" id="e-phone"></p>
+			</div>
+			<div class="field">
+				<label class="field__label" for="f-email">{t.email}</label>
+				<input class="input" id="f-email" name="email" type="email" autocomplete="email" maxlength="150" aria-describedby="e-email" />
+				<p class="field__error" id="e-email"></p>
+			</div>
+			<div class="field">
+				<label class="field__label" for="f-place">{t.place} *</label>
+				<input class="input" id="f-place" name="place" autocomplete="address-level2" maxlength="120" required aria-describedby="e-place" />
+				<p class="field__error" id="e-place"></p>
+			</div>
+			<fieldset class="field">
+				<legend class="field__label">{t.roof}</legend>
+				<div class="choices">
+					{Object.entries(t.roofs).map(([value, label]) => <label><input type="radio" name="roof" value={value} /><span>{label}</span></label>)}
+				</div>
+			</fieldset>
+			<div class="field">
+				<label class="field__label" for="f-area">{t.area}</label>
+				<input class="input" id="f-area" name="area" inputmode="numeric" maxlength="20" />
+			</div>
+			<div class="field wide">
+				<label class="field__label" for="f-message">{t.message} *</label>
+				<textarea class="textarea" id="f-message" name="message" maxlength="4000" required aria-describedby="e-message"></textarea>
+				<p class="field__error" id="e-message"></p>
+			</div>
+			<div class="field wide">
+				<span class="field__label" id="l-photos">{t.photos}</span>
+				<!-- Own label instead of the browser's, which ignores the language of the page. -->
+				<label class="files">
+					<input id="f-photos" name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="l-photos h-photos e-photos" />
+					<span class="button button--dark button--small">{t.photosAdd}</span>
+				</label>
+				<p class="field__hint" id="h-photos">{t.photosHint}</p>
+				<ul class="previews" role="list" data-previews></ul>
+				<p class="field__error" id="e-photos" role="alert"></p>
+			</div>
+
+			<div class="submit wide">
+				<button class="button button--large" type="submit">{t.send}</button>
+				<p class="field__hint">{t.privacy}</p>
+			</div>
+		</form>
+
+		<div class="result" id="poslano" tabindex="-1" data-success>
+			<h3>{t.success.title}</h3>
+			<p>{t.success.text}</p>
+		</div>
+		<div class="result failure" id="nije-poslano" tabindex="-1" data-failure>
+			<h3>{t.failure.title}</h3>
+			<p>{t.failure.text}</p>
+			<p class="ways-out">
+				<a class="button button--dark" href={contact.phoneHref}>{contact.phone}</a>
+				<a class="button button--outline" href={`mailto:${contact.email}`} data-mail>{t.failure.mail}</a>
+			</p>
+		</div>
+	</div>
+</div>
+
+<script>
+	const MAX_PHOTOS = 5;
+	const MAX_SIDE = 2000; // photos are scaled down before sending, so phones do not upload 12 MP files
+
+	const form = document.querySelector('[data-inquiry]');
+	const texts = JSON.parse(form.dataset.texts);
+	const panel = form.parentElement;
+	const success = panel.querySelector('[data-success]');
+	const failure = panel.querySelector('[data-failure]');
+	const button = form.querySelector('[type="submit"]');
+	const picker = form.elements['photos[]'];
+	const previews = form.querySelector('[data-previews]');
+	const photoError = form.querySelector('#e-photos');
+	const fields = [...form.querySelectorAll('.input, .textarea')].filter((field) => field.hasAttribute('aria-describedby'));
+	let photos = [];
+
+	/* From the "let me know when it starts" button on the home page. */
+	if (new URLSearchParams(location.search).get('tema') === 'najava') form.elements.message.value = texts.notify;
+
+	form.noValidate = true; // messages next to the fields instead of browser bubbles
+
+	const check = (field) => {
+		const { validity, value } = field;
+		const missing = field.required && !value.trim();
+		const error = missing ? texts.errors.required : validity.valid ? '' : (texts.errors[field.name] ?? texts.errors.required);
+		field.closest('.field').classList.toggle('field--error', Boolean(error));
+		field.toggleAttribute('aria-invalid', false);
+		if (error) field.setAttribute('aria-invalid', 'true');
+		form.querySelector(`#e-${field.name}`).textContent = error;
+		return !error;
+	};
+
+	/* Errors appear on submit and disappear while the field is being corrected. */
+	form.addEventListener('input', ({ target }) => {
+		if (target.hasAttribute('aria-invalid')) check(target);
+	});
+
+	const shrink = async (file) => {
+		const bitmap = await createImageBitmap(file);
+		const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(bitmap.width * scale);
+		canvas.height = Math.round(bitmap.height * scale);
+		canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		bitmap.close();
+		const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+		if (!blob) throw new Error('encode');
+		return { blob, url: URL.createObjectURL(blob), name: file.name };
+	};
+
+	const renderPhotos = () => {
+		previews.replaceChildren(
+			...photos.map((photo) => {
+				const item = document.createElement('li');
+				const image = document.createElement('img');
+				const remove = document.createElement('button');
+				image.src = photo.url;
+				image.alt = photo.name;
+				remove.type = 'button';
+				remove.textContent = texts.remove;
+				remove.setAttribute('aria-label', `${texts.remove}: ${photo.name}`);
+				remove.addEventListener('click', () => {
+					URL.revokeObjectURL(photo.url);
+					photos = photos.filter((other) => other !== photo);
+					photoError.textContent = '';
+					renderPhotos();
+					picker.focus();
+				});
+				item.append(image, remove);
+				return item;
+			}),
+		);
+	};
+
+	/* Files are kept here, so a second selection adds to the first one. */
+	let adding = Promise.resolve();
+	picker.addEventListener('change', () => {
+		const files = [...picker.files];
+		picker.value = '';
+		photoError.textContent = '';
+		adding = adding.then(async () => {
+			for (const file of files) {
+				if (photos.length >= MAX_PHOTOS) {
+					photoError.textContent = texts.errors.count;
+					break;
+				}
+				try {
+					const photo = await shrink(file);
+					photos.push(photo); // after the wait: a removal meanwhile replaces the array
+				} catch {
+					photoError.textContent = `${texts.errors.type} ${file.name}`;
+				}
+			}
+			renderPhotos();
+		});
+	});
+
+	/* Everything typed in, as a ready e-mail for when sending fails. */
+	const mailLink = () => {
+		const label = (field) => (field.closest('fieldset')?.querySelector('legend') ?? field.labels[0]).textContent.replace(' *', '');
+		const rows = [...form.querySelectorAll('.input, .choices :checked, .textarea')]
+			.filter((field) => field.value.trim())
+			.map((field) => `${label(field)}: ${field.type === 'radio' ? field.labels[0].textContent : field.value}`);
+		return `mailto:${texts.email}?subject=${encodeURIComponent(texts.subject)}&body=${encodeURIComponent(rows.join('\r\n').replace(/\r?\n/g, '\r\n'))}`;
+	};
+
+	const show = (result) => {
+		result.classList.add('visible');
+		result.focus({ preventScroll: true });
+		result.scrollIntoView({ block: 'center' });
+	};
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (button.disabled) return;
+		const invalid = fields.filter((field) => !check(field));
+		if (invalid.length) return invalid[0].focus();
+
+		failure.classList.remove('visible');
+		button.disabled = true;
+		button.textContent = texts.sending;
+		try {
+			await adding;
+			const data = new FormData(form);
+			data.delete('photos[]');
+			photos.forEach((photo, index) => data.append('photos[]', photo.blob, `krov-${index + 1}.jpg`));
+			const response = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
+			const answer = await response.json();
+			if (!answer.ok) throw new Error(answer.error);
+			form.hidden = true;
+			show(success);
+		} catch {
+			failure.querySelector('[data-mail]').href = mailLink();
+			show(failure);
+		} finally {
+			button.disabled = false;
+			button.textContent = texts.send;
+		}
+	});
+</script>
+
+<style>
+	.inquiry {
+		display: grid;
+		grid-template-columns: 4fr 8fr;
+		gap: var(--space-10) var(--space-16);
+		margin-top: var(--space-16);
+	}
+
+	h2 {
+		font-size: var(--text-3xl);
+	}
+
+	.lead {
+		max-width: 32ch;
+		margin-top: var(--space-4);
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	/* Light surface on the dark page, with the corner cut at 45°. */
+	.panel {
+		--cut: clamp(2rem, 5vw, 4.5rem);
+		--color-text: var(--color-brand-black);
+		--color-text-muted: var(--color-gray-700);
+		--color-border: var(--color-gray-200);
+		padding: clamp(1.5rem, 4vw, 3.5rem);
+		background: var(--color-white);
+		clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+		color: var(--color-text);
+	}
+
+	form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-6) var(--space-8);
+	}
+
+	form[hidden],
+	.trap,
+	.result {
+		display: none;
+	}
+
+	.field {
+		align-content: start;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.wide {
+		grid-column: 1 / -1;
+	}
+
+	.field__error:empty {
+		display: none;
+	}
+
+	legend {
+		margin-bottom: var(--space-2);
+		padding: 0;
+	}
+
+	.choices {
+		display: flex;
+	}
+
+	.choices label {
+		position: relative;
+		flex: 1 1 auto;
+		cursor: pointer;
+	}
+
+	.choices label + label {
+		margin-inline-start: -1px;
+	}
+
+	.choices input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: pointer;
+		opacity: 0;
+	}
+
+	.choices span {
+		display: grid;
+		min-height: 3rem;
+		place-items: center;
+		padding-inline: var(--space-3);
+		border: var(--border-width) solid var(--color-gray-300);
+		font-size: var(--text-sm);
+		font-weight: var(--font-weight-semibold);
+		text-align: center;
+	}
+
+	.choices :checked + span {
+		border-color: var(--color-brand-black);
+		background: var(--color-brand-black);
+		color: var(--color-white);
+	}
+
+	.choices :focus-visible + span {
+		outline: 3px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.files {
+		position: relative;
+		display: block;
+		padding: var(--space-4);
+		border: var(--border-width) dashed var(--color-gray-500);
+	}
+
+	/* Invisible but in place: clicks, dropped files and focus reach the real input. */
+	.files input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+		opacity: 0;
+	}
+
+	.files:focus-within {
+		outline: 3px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.previews {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.previews:empty {
+		display: none;
+	}
+
+	/* Created by the script, so outside the scope of this component. */
+	.previews :global(li) {
+		display: grid;
+		width: 6.5rem;
+	}
+
+	.previews :global(img) {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	.previews :global(button) {
+		min-height: 2.75rem;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+		font-size: var(--text-sm);
+		text-decoration: underline;
+	}
+
+	.submit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4) var(--space-6);
+	}
+
+	/* :target serves the redirect without JavaScript. */
+	.result.visible,
+	.result:target {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.result h3 {
+		font-size: var(--text-3xl);
+	}
+
+	.failure {
+		margin-top: var(--space-8);
+		padding-top: var(--space-8);
+		border-top: var(--border-width-strong) solid var(--color-error);
+	}
+
+	.ways-out {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	@media (max-width: 900px) {
+		.inquiry {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 680px) {
+		form {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.submit .button {
+			width: 100%;
+		}
+	}
+</style>

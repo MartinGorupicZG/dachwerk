@@ -1,0 +1,122 @@
+---
+import { inspections, routes } from '../../config/site.js';
+import { inspectionContent } from '../../i18n/inspection.js';
+
+/* Stands in the slot of Services: slides over the cards and then stays for the call. */
+const { lang = 'hr' } = Astro.props;
+const t = inspectionContent[lang];
+const anySoon = Object.values(inspections).includes('soon');
+---
+
+<section class="inspection section section--graphite" aria-labelledby="inspection-title" data-pin>
+	<div class="container-wide">
+		<div class="heading">
+			<h2 id="inspection-title">{t.title}</h2>
+			<p>{t.text}</p>
+		</div>
+
+		<ul class="list" role="list">
+			{
+				Object.entries(inspections).map(([id, status]) => (
+					<li>
+						<span class:list={['tag', status === 'available' ? 'tag--yellow' : 'soon']}>{t.status[status]}</span>
+						<h3>{t.items[id].title}</h3>
+						<p>{t.items[id].text}</p>
+					</li>
+				))
+			}
+		</ul>
+
+		<p class="actions">
+			<a class="button button--large" href={`${routes[lang].contact}#upit`}>{t.book}</a>
+			{anySoon && <a class="button button--large button--outline-light" href={`${routes[lang].contact}?tema=najava#upit`}>{t.notify}</a>}
+		</p>
+	</div>
+</section>
+
+<style>
+	.inspection {
+		position: relative;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.inspection {
+			position: sticky;
+			top: var(--pin, auto);
+		}
+	}
+
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-6) var(--space-16);
+	}
+
+	h2 {
+		max-width: 11ch;
+		font-size: var(--text-6xl);
+		line-height: var(--leading-none);
+	}
+
+	.heading p {
+		max-width: 28ch;
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	.list {
+		margin: var(--space-16) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 2fr 5fr 5fr;
+		align-items: start;
+		gap: var(--space-4) var(--space-8);
+		padding-block: var(--space-8);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	li:last-child {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	.soon {
+		border-color: var(--color-white);
+		background: transparent;
+		color: var(--color-white);
+	}
+
+	h3 {
+		max-width: 18ch;
+		font-size: var(--text-2xl);
+	}
+
+	li p {
+		max-width: 48ch;
+		color: var(--color-text-muted);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-12);
+	}
+
+	@media (max-width: 900px) {
+		li {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 680px) {
+		.actions .button {
+			width: 100%;
+		}
+	}
+</style>

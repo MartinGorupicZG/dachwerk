@@ -1,5 +1,5 @@
 /* Contact page. Phone and e-mail come from config/site.js.
-   mail: prepared text of the inquiry, so the customer only fills in the gaps. */
+   The form has its own texts in inquiry.js. */
 export const contactContent = {
 	hr: {
 		eyebrow: 'Kontakt',
@@ -8,10 +8,6 @@ export const contactContent = {
 		phone: 'Telefon',
 		email: 'E-mail',
 		write: 'Napiši upit',
-		mail: {
-			subject: 'Upit za ponudu',
-			body: 'Pozdrav,\n\nmolim ponudu za:\n\nLokacija objekta:\nVrsta krova (ravni / kosi):\nPribližna površina (m²):\nOpis radova:\nBroj telefona:\n',
-		},
 		urgent: { title: 'Krov prokišnjava?', text: 'Ne čekaj odgovor na e-mail, nazovi izravno.' },
 		prepare: {
 			title: 'Što nam pomaže za ponudu',
@@ -41,10 +37,6 @@ export const contactContent = {
 		phone: 'Telefon',
 		email: 'E-Mail',
 		write: 'Anfrage schreiben',
-		mail: {
-			subject: 'Angebotsanfrage',
-			body: 'Guten Tag,\n\nich bitte um ein Angebot für:\n\nStandort des Objekts:\nDachart (Flachdach / Steildach):\nUngefähre Fläche (m²):\nBeschreibung der Arbeiten:\nTelefonnummer:\n',
-		},
 		urgent: { title: 'Das Dach ist undicht?', text: 'Warten Sie nicht auf eine Antwort per E-Mail, rufen Sie direkt an.' },
 		prepare: {
 			title: 'Das hilft uns für Ihr Angebot',

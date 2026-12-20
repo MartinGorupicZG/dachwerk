@@ -14,7 +14,7 @@ const t = servicesOverview[lang];
 const photos = { flat, pitched, metalwork };
 
 /* Three layers on top of each other: the title stays while the services slide over
-   it; their last screen stays while the slot (the next section) slides over that. */
+   it; their last screen stays while the slot (the next sections) slides over that. */
 ---
 
 <div class="scene section--dark" data-services>
@@ -25,7 +25,7 @@ const photos = { flat, pitched, metalwork };
 	<!-- The anchor is separate because the position of a sticky section is not its place in the page. -->
 	<div class="anchor" id={id}></div>
 
-	<section class="services section section--dark" aria-labelledby={`${id}-title`} data-services-cards>
+	<section class="services section section--dark" aria-labelledby={`${id}-title`} data-pin>
 		<div class="container-wide">
 			<ol class="list" role="list">
 				{
@@ -49,6 +49,7 @@ const photos = { flat, pitched, metalwork };
 								<ul class="parts" role="list">
 									{item.layers.map((layer) => <li>{layer.name}</li>)}
 								</ul>
+								<a class="more" href={routes[lang][item.id]}>{t.more[item.id]} <span aria-hidden="true">→</span></a>
 							</div>
 						</li>
 					))
@@ -57,7 +58,7 @@ const photos = { flat, pitched, metalwork };
 
 			<div class="cluster actions">
 				<a class="button button--large" href={routes[lang].calculator}>{t.calculator}</a>
-				<a class="button button--outline-light button--large" href={routes[lang].contact}>{t.contact}</a>
+				<a class="button button--outline-light button--large" href={`${routes[lang].contact}#upit`}>{t.contact}</a>
 			</div>
 		</div>
 	</section>
@@ -69,15 +70,16 @@ const photos = { flat, pitched, metalwork };
 	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
 
 	const scene = document.querySelector('[data-services]');
-	const cards = scene.querySelector('[data-services-cards]');
 
 	/* Letters rise while the title comes in and shortly after it has stopped. */
 	trackScroll(scene, ({ top }, screen) => ({ '--progress': clamp((0.55 * screen - top) / (0.85 * screen)).toFixed(4) }));
 
-	/* Taller than the screen, so it sticks once its bottom edge is in view. */
-	const setPin = () => cards.style.setProperty('--pin', `${Math.min(0, window.innerHeight - cards.offsetHeight)}px`);
-	new ResizeObserver(setPin).observe(cards);
-	window.addEventListener('resize', setPin);
+	/* Layers taller than the screen stick once their bottom edge is in view. */
+	for (const layer of scene.querySelectorAll('[data-pin]')) {
+		const setPin = () => layer.style.setProperty('--pin', `${Math.min(0, window.innerHeight - layer.offsetHeight)}px`);
+		new ResizeObserver(setPin).observe(layer);
+		window.addEventListener('resize', setPin);
+	}
 </script>
 
 <style>
@@ -99,6 +101,16 @@ const photos = { flat, pitched, metalwork };
 		display: flex;
 		flex-wrap: wrap;
 		column-gap: 0.22em;
+	}
+
+	.more {
+		display: inline-block;
+		margin-top: var(--space-6);
+		padding-block: var(--space-3);
+		font-weight: var(--font-weight-semibold);
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-strong);
+		text-underline-offset: 0.35em;
 	}
 
 	.anchor {

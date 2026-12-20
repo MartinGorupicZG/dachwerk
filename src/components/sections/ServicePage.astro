@@ -1,0 +1,380 @@
+---
+import { Picture } from 'astro:assets';
+import flat from '../../assets/images/usluga-ravni-krov-detalj.webp';
+import metalwork from '../../assets/images/usluga-limarija-kapi.webp';
+import pitched from '../../assets/images/usluga-kosi-krov-falc.webp';
+import { contact, routes } from '../../config/site.js';
+import { servicePageLabels, servicePages } from '../../i18n/service-pages.js';
+import { servicesOverview } from '../../i18n/services-overview.js';
+
+/* Whole content of a service subpage; its title is the h1. */
+const { lang = 'hr', id } = Astro.props;
+const t = servicePages[lang][id];
+const labels = servicePageLabels[lang];
+const photo = { flat, pitched, metalwork }[id];
+const inquiry = `${routes[lang].contact}#upit`;
+---
+
+<section class="intro section--dark">
+	<div class="container-wide">
+		<h1>{t.title}</h1>
+		<div class="lead">
+			<p>{t.lead}</p>
+			<div class="cluster">
+				<a class="button button--large" href={inquiry}>{labels.inquiry}</a>
+				<a class="button button--large button--outline-light" href={routes[lang].calculator}>{labels.calculator}</a>
+			</div>
+		</div>
+		<div class="photo">
+			<Picture
+				src={photo}
+				alt={servicesOverview[lang].alt[id]}
+				formats={['avif', 'webp']}
+				fallbackFormat="webp"
+				widths={[640, 960, 1440, photo.width].filter((width) => width <= photo.width)}
+				sizes="(max-width: 1520px) 92vw, 1440px"
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</div>
+	</div>
+</section>
+
+<section class="section section--soft" aria-labelledby="about-title">
+	<div class="container-wide columns">
+		<div>
+			<h2 id="about-title">{t.about.title}</h2>
+			<p class="large">{t.about.text}</p>
+		</div>
+		<div>
+			<h3 class="label">{t.about.layersTitle}</h3>
+			<ol class="layers" role="list">
+				{t.about.layers.map((layer) => <li><strong>{layer.name}</strong><span>{layer.text}</span></li>)}
+			</ol>
+		</div>
+	</div>
+</section>
+
+<section class="section section--dark" aria-labelledby="materials-title">
+	<div class="container-wide">
+		<div class="heading">
+			<h2 id="materials-title">{t.materials.title}</h2>
+			<p>{t.materials.text}</p>
+		</div>
+		<ul class="materials" role="list">
+			{
+				t.materials.items.map((item) => (
+					<li>
+						<h3>{item.name}</h3>
+						<p>{item.text}</p>
+						<p class="suits"><span class="label">{labels.suits}</span>{item.suits}</p>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>
+
+<section class="section section--soft" aria-labelledby="balance-title">
+	<div class="container-wide">
+		<h2 id="balance-title">{t.balance.title}</h2>
+		<div class="columns balance">
+			{
+				[[labels.pros, t.balance.pros], [labels.cons, t.balance.cons]].map(([name, points], index) => (
+					<div>
+						<h3>{name}</h3>
+						<ul class:list={['points', { pros: index === 0 }]} role="list">
+							{points.map((point) => <li>{point}</li>)}
+						</ul>
+					</div>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<section class="section section--graphite" aria-labelledby="history-title">
+	<div class="container-wide">
+		<h2 id="history-title">{t.history.title}</h2>
+		<ol class="history" role="list">
+			{t.history.items.map((item) => <li><h3>{item.when}</h3><p>{item.text}</p></li>)}
+		</ol>
+	</div>
+</section>
+
+<section class="section section--soft" aria-labelledby="faq-title">
+	<div class="container-wide columns">
+		<h2 id="faq-title">{labels.faq}</h2>
+		<div class="faq">
+			{t.faq.map((item) => <details><summary>{item.q}</summary><p>{item.a}</p></details>)}
+		</div>
+	</div>
+</section>
+
+<section class="call section--yellow" aria-labelledby="call-title">
+	<div class="container-wide">
+		<h2 id="call-title">{labels.callTitle}</h2>
+		<div class="cluster">
+			<a class="button button--large button--dark" href={contact.phoneHref}>{labels.call} {contact.phone}</a>
+			<a class="button button--large button--outline" href={inquiry}>{labels.inquiry}</a>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* The page is dark by default, so light sections need their own muted text. */
+	.section--soft {
+		--color-text-muted: var(--color-gray-700);
+	}
+
+	.intro {
+		padding-top: calc(5.5rem + var(--space-16)); /* clears the header */
+	}
+
+	h1 {
+		font-size: clamp(3.75rem, 15vw, 15rem);
+		line-height: 0.95;
+	}
+
+	.lead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-8);
+		margin-block: var(--space-8) var(--space-12);
+	}
+
+	.lead p {
+		max-width: 40ch;
+		color: var(--color-text-muted);
+		font-size: var(--text-xl);
+	}
+
+	/* Corner cut at 45°; below it the next section's light surface begins. */
+	.photo {
+		--cut: clamp(3rem, 10vw, 9rem);
+		clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+	}
+
+	.photo :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 2;
+		object-fit: cover;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-12) var(--space-16);
+	}
+
+	.large {
+		max-width: 46ch;
+		margin-top: var(--space-6);
+		font-size: var(--text-xl);
+	}
+
+	.label {
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		font-stretch: normal;
+		font-weight: 500;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+	}
+
+	ul,
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.layers {
+		margin-top: var(--space-4);
+	}
+
+	.layers li {
+		display: grid;
+		grid-template-columns: 2fr 3fr;
+		gap: var(--space-1) var(--space-6);
+		padding-block: var(--space-5);
+		border-top: var(--border-width) solid var(--color-gray-300);
+	}
+
+	/* The layer that keeps the water out is the one we are talking about. */
+	.layers li:first-child {
+		border-top: 0.5rem solid var(--color-accent);
+	}
+
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-6) var(--space-16);
+	}
+
+	.heading p {
+		max-width: 36ch;
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	.materials {
+		margin-top: var(--space-12);
+	}
+
+	.materials li {
+		display: grid;
+		grid-template-columns: 4fr 5fr 3fr;
+		gap: var(--space-4) var(--space-12);
+		padding-block: var(--space-10);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	.materials h3 {
+		max-width: 14ch;
+	}
+
+	.suits .label {
+		display: block;
+		margin-bottom: var(--space-2);
+	}
+
+	.balance {
+		margin-top: var(--space-12);
+	}
+
+	.balance h3 {
+		font-size: var(--text-2xl);
+	}
+
+	.points {
+		margin-top: var(--space-5);
+	}
+
+	.points li {
+		padding: var(--space-4) 0 var(--space-4) var(--space-6);
+		border-top: var(--border-width) solid var(--color-gray-300);
+		background: linear-gradient(var(--color-brand-black) 0 0) 0 1.6rem / 0.55rem 0.55rem no-repeat;
+	}
+
+	.points.pros li {
+		background-image: linear-gradient(var(--color-brand-yellow) 0 0);
+	}
+
+	.history {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-10) var(--space-8);
+		margin-top: var(--space-12);
+	}
+
+	.history li {
+		padding-top: var(--space-5);
+		border-top: var(--border-width-strong) solid var(--color-accent);
+	}
+
+	.history h3 {
+		font-size: var(--text-xl);
+	}
+
+	.history p {
+		margin-top: var(--space-3);
+		color: var(--color-text-muted);
+	}
+
+	details {
+		border-top: var(--border-width) solid var(--color-gray-300);
+	}
+
+	details:last-child {
+		border-bottom: var(--border-width) solid var(--color-gray-300);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-6);
+		padding-block: var(--space-5);
+		cursor: pointer;
+		font-size: var(--text-lg);
+		font-weight: var(--font-weight-semibold);
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary::after {
+		content: '+';
+		font-family: var(--font-mono);
+		font-size: var(--text-2xl);
+		line-height: 1;
+	}
+
+	details[open] summary::after {
+		content: '–';
+	}
+
+	details p {
+		max-width: 60ch;
+		padding-bottom: var(--space-6);
+		color: var(--color-text-muted);
+	}
+
+	.call {
+		--color-focus: var(--color-brand-black);
+		padding-block: var(--section-space-compact);
+	}
+
+	.call > div {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-8);
+	}
+
+	@media (max-width: 900px) {
+		.intro {
+			padding-top: calc(4.5rem + var(--space-10));
+		}
+
+		.columns,
+		.materials li {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.materials h3 {
+			max-width: none;
+		}
+
+		.history {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 680px) {
+		.photo :global(img) {
+			aspect-ratio: 1.25;
+		}
+
+		.history,
+		.layers li {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.cluster,
+		.cluster .button {
+			width: 100%;
+		}
+	}
+</style>

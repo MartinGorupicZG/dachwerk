@@ -1,14 +1,13 @@
 ---
 import { Picture } from 'astro:assets';
 import van from '../../assets/images/dachwerk-kombi-radiona.webp';
+import InquiryForm from './InquiryForm.astro';
 import { company, contact, routes } from '../../config/site.js';
 import { contactContent } from '../../i18n/contact.js';
 
 /* Main content of the contact page, so its title is the h1. */
 const { lang = 'hr' } = Astro.props;
 const t = contactContent[lang];
-/* Mail programs expect CRLF line breaks. */
-const body = t.mail.body.replaceAll('\n', '\r\n');
 const facts = [
 	[t.company.address, `${company.name}, ${company.street}, ${company.city}, ${t.company.country}`],
 	[t.company.oib, company.oib],
@@ -16,7 +15,6 @@ const facts = [
 	[t.company.capital, company.capital],
 	[t.company.director, company.director],
 ];
-const inquiry = `mailto:${contact.email}?subject=${encodeURIComponent(t.mail.subject)}&body=${encodeURIComponent(body)}`;
 ---
 
 <section class="contact section section--dark" aria-labelledby="contact-title">
@@ -38,9 +36,23 @@ const inquiry = `mailto:${contact.email}?subject=${encodeURIComponent(t.mail.sub
 			<div class="way">
 				<h2 class="label">{t.email}</h2>
 				<a class="value" href={`mailto:${contact.email}`}>{contact.email}</a>
-				<a class="button button--large" href={inquiry}>{t.write}</a>
+				<a class="button button--large" href="#upit">{t.write}</a>
 			</div>
 		</div>
+
+		<InquiryForm lang={lang}>
+			<h3 class="prepare">{t.prepare.title}</h3>
+			<ul class="list" role="list">
+				{
+					t.prepare.items.map((item) => (
+						<li>
+							<h4>{item.title}</h4>
+							<p>{item.text}</p>
+						</li>
+					))
+				}
+			</ul>
+		</InquiryForm>
 
 		<div class="photo">
 			<Picture
@@ -53,18 +65,6 @@ const inquiry = `mailto:${contact.email}?subject=${encodeURIComponent(t.mail.sub
 				loading="lazy"
 			/>
 		</div>
-
-		<h2 class="prepare">{t.prepare.title}</h2>
-		<ul class="list" role="list">
-			{
-				t.prepare.items.map((item) => (
-					<li>
-						<h3>{item.title}</h3>
-						<p>{item.text}</p>
-					</li>
-				))
-			}
-		</ul>
 
 		<p class="calculator">{t.calculator.text} <a href={routes[lang].calculator}>{t.calculator.link}</a></p>
 
@@ -189,26 +189,25 @@ const inquiry = `mailto:${contact.email}?subject=${encodeURIComponent(t.mail.sub
 	}
 
 	.prepare {
-		margin-top: var(--space-16);
-		font-size: var(--text-2xl);
+		margin-top: var(--space-10);
+		font-size: var(--text-xl);
 	}
 
 	.list {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: var(--space-8);
-		margin-top: var(--space-8);
+		gap: var(--space-5);
+		margin-top: var(--space-5);
 		padding: 0;
 		list-style: none;
 	}
 
-	h3 {
-		font-size: var(--text-xl);
+	h4 {
+		font-size: var(--text-base);
 	}
 
 	li p {
 		max-width: 34ch;
-		margin-top: var(--space-2);
+		margin-top: var(--space-1);
 		color: var(--color-text-muted);
 	}
 
@@ -249,14 +248,8 @@ const inquiry = `mailto:${contact.email}?subject=${encodeURIComponent(t.mail.sub
 			width: 100%;
 		}
 
-		.prepare,
 		.calculator {
 			margin-top: var(--space-12);
-		}
-
-		.list {
-			grid-template-columns: 1fr;
-			gap: var(--space-6);
 		}
 	}
 </style>

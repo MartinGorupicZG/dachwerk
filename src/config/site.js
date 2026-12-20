@@ -22,16 +22,29 @@ export const company = {
 export const routes = {
 	hr: {
 		home: '/hr/',
-		services: '/hr/#usluge', // section; own page later
+		services: '/hr/#usluge', // section; subpages are keyed by service id
+		flat: '/hr/ravni-krovovi/',
+		pitched: '/hr/kosi-krovovi/',
+		metalwork: '/hr/limarija/',
 		calculator: '/hr/kalkulator/',
 		projects: '/hr/projekti/', // planned
 		contact: '/hr/kontakt/',
 	},
 	de: {
 		home: '/de/',
-		services: '/de/#leistungen', // section; own page later
+		services: '/de/#leistungen', // section; subpages are keyed by service id
+		flat: '/de/flachdach/',
+		pitched: '/de/steildach/',
+		metalwork: '/de/spenglerarbeiten/',
 		calculator: '/de/dach-konfigurator/',
 		projects: '/de/projekte/', // planned
 		contact: '/de/kontakt/',
 	},
+};
+
+/* Inspection services: 'available' or 'soon'. Labels and buttons on the home page follow. */
+export const inspections = {
+	basic: 'available',
+	drone: 'soon',
+	leak: 'soon',
 };
