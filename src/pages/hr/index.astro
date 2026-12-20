@@ -10,7 +10,7 @@ import NameOrigin from '../../components/sections/NameOrigin.astro';
 import Slogan from '../../components/sections/Slogan.astro';
 import Services from '../../components/sections/Services.astro';
 import Thermal from '../../components/sections/Thermal.astro';
-import { routes } from '../../config/site.js';
+import { inspections, routes } from '../../config/site.js';
 ---
 
 <!-- noindex: preview until the new site replaces the coming soon page. -->
@@ -31,7 +31,7 @@ import { routes } from '../../config/site.js';
 		<NameOrigin />
 		<RailMark id="dio-4" name="Usluge" text="Ravni i kosi krovovi, limarija" />
 		<Services lang="hr">
-			<RailMark id="dio-5" name="Termokamera" text="Dron traži vlažna mjesta" sub />
+			<RailMark id="dio-5" name="Termokamera" text={inspections.drone === 'soon' ? 'Uskoro: dron traži vlažna mjesta' : 'Dron traži vlažna mjesta'} sub />
 			<Thermal lang="hr" />
 			<RailMark id="dio-6" name="Pregled krova" text="Gdje krov propušta" sub />
 			<Inspection lang="hr" />

@@ -45,6 +45,8 @@
 }
 
 .section--soft {
+  --color-text: var(--color-brand-black);
+  --color-text-muted: var(--color-gray-700);
   background: var(--color-gray-50);
   color: var(--color-brand-black);
 }

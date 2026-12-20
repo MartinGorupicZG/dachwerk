@@ -1,4 +1,5 @@
 ---
+import ScrollRail from './ScrollRail.astro';
 import { company, contact, routes } from '../../config/site.js';
 import { contactContent } from '../../i18n/contact.js';
 import { footerContent } from '../../i18n/footer.js';
@@ -15,6 +16,9 @@ const facts = [
 	[labels.company.director, company.director],
 ];
 ---
+
+<!-- Here, so that the keyboard reaches the content before the branches. -->
+<ScrollRail lang={lang} />
 
 <footer class="footer section--dark">
 	<div class="top">

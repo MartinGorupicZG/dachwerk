@@ -7,6 +7,7 @@ export const headerContent = {
 		nav: 'Glavna navigacija',
 		language: 'Odabir jezika',
 		menu: 'Izbornik',
+		call: 'Nazovi',
 		links: [
 			{ label: 'Usluge', href: routes.hr.services },
 			{ label: 'Kalkulator', href: routes.hr.calculator },
@@ -21,6 +22,7 @@ export const headerContent = {
 		nav: 'Hauptnavigation',
 		language: 'Sprachauswahl',
 		menu: 'Menü',
+		call: 'Anrufen',
 		links: [
 			{ label: 'Leistungen', href: routes.de.services },
 			{ label: 'Dachrechner', href: routes.de.calculator },

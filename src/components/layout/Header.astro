@@ -1,5 +1,4 @@
 ---
-import ScrollRail from './ScrollRail.astro';
 import { contact, routes } from '../../config/site.js';
 import { headerContent, languages } from '../../i18n/header.js';
 
@@ -31,6 +30,11 @@ const t = headerContent[lang];
 				}
 			</nav>
 			<a class="button button--outline-light button--small phone" href={contact.phoneHref}>{contact.phone}</a>
+			<a class="call" href={contact.phoneHref} aria-label={`${t.call} ${contact.phone}`}>
+				<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+					<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z" />
+				</svg>
+			</a>
 			<button class="toggle" type="button" popovertarget="mobile-menu" aria-label={t.menu}>
 				<span></span><span></span>
 			</button>
@@ -43,8 +47,6 @@ const t = headerContent[lang];
 		<a class="button button--large menu-phone" href={contact.phoneHref}>{contact.phone}</a>
 	</nav>
 </header>
-
-<ScrollRail lang={lang} />
 
 <style>
 	.header {
@@ -140,6 +142,20 @@ const t = headerContent[lang];
 		white-space: nowrap;
 	}
 
+	/* Phone and tablet: calling takes one tap, without opening the menu. */
+	.call {
+		display: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		flex-shrink: 0;
+		place-items: center;
+		color: var(--color-accent);
+	}
+
+	.call path {
+		fill: currentcolor;
+	}
+
 	.toggle {
 		display: none;
 		width: 2.75rem;
@@ -230,9 +246,34 @@ const t = headerContent[lang];
 			gap: var(--space-2);
 		}
 
+		.call {
+			display: grid;
+		}
+
 		.toggle {
 			display: grid;
+			flex-shrink: 0;
 			margin-inline-end: calc(-1 * var(--space-2));
+		}
+	}
+
+	/* Only the other language fits; the logo gives way on the narrowest phones. */
+	@media (max-width: 680px) {
+		.home {
+			flex: 0 1 10rem;
+			min-width: 0;
+		}
+
+		.home img {
+			width: 100%;
+		}
+
+		.actions {
+			gap: 0;
+		}
+
+		.languages a[aria-current] {
+			display: none;
 		}
 	}
 

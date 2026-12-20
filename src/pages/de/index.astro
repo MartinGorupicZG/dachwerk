@@ -9,7 +9,7 @@ import Inspection from '../../components/sections/Inspection.astro';
 import Slogan from '../../components/sections/Slogan.astro';
 import Services from '../../components/sections/Services.astro';
 import Thermal from '../../components/sections/Thermal.astro';
-import { routes } from '../../config/site.js';
+import { inspections, routes } from '../../config/site.js';
 ---
 
 <!-- noindex: preview until the new site replaces the coming soon page. -->
@@ -28,7 +28,7 @@ import { routes } from '../../config/site.js';
 		<Slogan lang="de" />
 		<RailMark id="teil-3" name="Leistungen" text="Flachdach, Steildach, Blech" />
 		<Services lang="de">
-			<RailMark id="teil-4" name="Wärmebild" text="Drohne sucht feuchte Stellen" sub />
+			<RailMark id="teil-4" name="Wärmebild" text={inspections.drone === 'soon' ? 'Demnächst: Drohne sucht feuchte Stellen' : 'Drohne sucht feuchte Stellen'} sub />
 			<Thermal lang="de" />
 			<RailMark id="teil-5" name="Dachprüfung" text="Wo das Dach undicht ist" sub />
 			<Inspection lang="de" />

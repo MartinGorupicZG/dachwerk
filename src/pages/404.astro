@@ -1,47 +1,63 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { contact, routes } from '../config/site.js';
+
+/* The server sends this one page for every wrong address, so it speaks both languages. */
 ---
 
-<Layout title="Stranica nije pronađena – DACHWERK">
-	<main>
+<Layout title="Stranica nije pronađena / Seite nicht gefunden – DACHWERK" noindex>
+	<main id="main" class="container">
 		<img src="/dachwerk-logo-primary.svg" alt="DACHWERK" width="1048" height="165" />
 		<h1>404</h1>
-		<p>Ova stranica ne postoji.</p>
-		<a href="/">Natrag na početnu</a>
+		<div class="languages">
+			<div>
+				<p>Ova stranica ne postoji.</p>
+				<a class="button" href={routes.hr.home}>Na početnu</a>
+			</div>
+			<div lang="de">
+				<p>Diese Seite gibt es nicht.</p>
+				<a class="button button--outline-light" href={routes.de.home}>Zur Startseite</a>
+			</div>
+		</div>
+		<a class="phone" href={contact.phoneHref}>{contact.phone}</a>
 	</main>
 </Layout>
 
 <style>
 	main {
-		min-height: 100vh;
 		display: grid;
-		place-content: center;
-		justify-items: center;
-		gap: 1rem;
-		padding: 2rem;
-		text-align: center;
-		border-top: 6px solid var(--color-brand-yellow);
+		min-height: 100svh;
+		align-content: center;
+		justify-items: start;
+		gap: var(--space-8);
+		padding-block: var(--space-12);
 	}
+
 	img {
-		width: 220px;
+		width: 12rem;
 		height: auto;
-		margin-bottom: 2rem;
 	}
+
 	h1 {
-		margin: 0;
-		font-size: 5rem;
-		font-weight: 800;
-		font-stretch: 87.5%;
-		color: var(--color-brand-yellow);
+		color: var(--color-accent);
+		font-size: clamp(6rem, 24vw, 18rem);
+		line-height: 0.85;
 	}
+
+	.languages {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-8) var(--space-16);
+	}
+
 	p {
-		margin: 0;
-		color: #d4d4d4;
+		margin-bottom: var(--space-4);
+		font-size: var(--text-xl);
 	}
-	a {
-		color: var(--color-brand-yellow);
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
-		letter-spacing: 0.1em;
+
+	.phone {
+		padding-block: var(--space-3);
+		font-weight: var(--font-weight-semibold);
+		font-variant-numeric: tabular-nums;
 	}
 </style>
