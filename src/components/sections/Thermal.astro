@@ -1,16 +1,22 @@
 ---
 import { Picture } from 'astro:assets';
-import photo from '../../assets/images/krov-iz-zraka.webp';
-import thermal from '../../assets/images/krov-iz-zraka-termo.webp';
+import ending from '../../assets/images/dron-termo-kraj.webp';
+import film from '../../assets/video/dron-termo.mp4';
+import filmSmall from '../../assets/video/dron-termo-mali.mp4';
 import { inspections } from '../../config/site.js';
 import { inspectionContent } from '../../i18n/inspection.js';
-import { thermalContent, thermalSpots } from '../../i18n/thermal.js';
+import { thermalContent, thermalReading } from '../../i18n/thermal.js';
 
-/* Stands in the slot of Services. The same roof twice, photo below and thermal image
-   above; scrolling moves the edge between them while the view flies along the roof. */
+/* Stands in the slot of Services. A film of the drone and its thermal camera; the display
+   over it is drawn here, so the text stays sharp and translated. Without a script, with
+   reduced motion or when the browser blocks playback, the last picture stands in. */
 const { lang = 'hr' } = Astro.props;
 const t = thermalContent[lang];
-const sizes = 'max(100vw, 140svh)';
+const { difference, position, height, zoom } = thermalReading;
+
+/* Lines of the readout are typed one after another; --from is where each one starts. */
+const lines = [t.finding, difference, ...position];
+const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').length }));
 ---
 
 <section class="thermal section--graphite" aria-labelledby="thermal-title" data-thermal>
@@ -26,45 +32,156 @@ const sizes = 'max(100vw, 140svh)';
 			</div>
 		</div>
 
-		<div class="frame" role="img" aria-label={t.alt}>
-			<div class="roof">
-				<Picture src={photo} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1280, 1920, photo.width]} sizes={sizes} loading="lazy" />
-				<div class="heat">
-					<Picture src={thermal} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1200, thermal.width]} sizes={sizes} loading="lazy" />
+		<div
+			class="frame"
+			data-frame
+			data-phase="found"
+			data-film={film}
+			data-film-small={filmSmall}
+			data-status={JSON.stringify(t.status)}
+			data-controls={JSON.stringify(t.controls)}
+			data-reading={JSON.stringify(thermalReading)}
+			data-length={lines.join('').length}
+		>
+			<div role="img" aria-label={t.alt}>
+				<div class="picture">
+					<Picture src={ending} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1280, ending.width]} sizes="max(100vw, 140svh)" loading="lazy" />
+					<video muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+					<span class="cut"></span>
+					<span class="reticle thermal-only"></span>
 				</div>
-				<span class="edge"></span>
-				{
-					thermalSpots.map((spot) => (
-						<span class:list={['spot', { flip: spot.flip }]} style={`--x: ${spot.x}; --y: ${spot.y}`}>
-							<span class="label">
-								<strong>{spot.difference}</strong>
-								{spot.position}
-							</span>
-						</span>
-					))
-				}
+
+				<div class="display" aria-hidden="true">
+					<span class="corner"></span><span class="corner"></span><span class="corner"></span>
+					<p class="camera thermal-only">{t.camera}</p>
+					<p class="values thermal-only">
+						<span>{t.height} <span data-height>{height[1].toFixed(1).replace('.', ',')}</span> m</span>
+						<span>Zoom <span data-zoom>{zoom[1]}</span>×</span>
+					</p>
+					<p class="status" data-status-line>{t.status.lock}</p>
+					<p class="readout">
+						{typed.map(({ text, from }) => <span style={`--from: ${from}`}>{text}</span>)}
+					</p>
+				</div>
 			</div>
+			<button type="button" class="control" data-control hidden></button>
 		</div>
 	</div>
 </section>
 
 <script>
-	import { clamp, trackScroll } from '../../utils/scroll-progress.js';
+	import { CUT, FOUND, LOCK, SEARCH, TRACK } from '../../config/drone-film.js';
+	import { clamp } from '../../utils/scroll-progress.js';
 
-	const START = 0.35; // the scan starts this many screens before the section fills the screen …
-	const HOLD = 0.45; // … and ends this many screens before it scrolls on
+	const TYPING = 34; // characters per second
+	const CUT_FADE = 0.35;
+	const MOVE = 0.35; // seconds the reticle needs from one place to the next
 
-	trackScroll(document.querySelector('[data-thermal]'), ({ top, height }, screen) => {
-		const scan = clamp((START * screen - top) / (height - screen * (1 + HOLD - START)));
-		return { '--scan': scan.toFixed(4), '--pan': scan.toFixed(4) };
+	const frame = document.querySelector('[data-frame]');
+	const video = frame.querySelector('video');
+	const control = frame.querySelector('[data-control]');
+	const statusLine = frame.querySelector('[data-status-line]');
+	const heightValue = frame.querySelector('[data-height]');
+	const zoomValue = frame.querySelector('[data-zoom]');
+	const status = JSON.parse(frame.dataset.status);
+	const controls = JSON.parse(frame.dataset.controls);
+	const reading = JSON.parse(frame.dataset.reading);
+	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+	const mix = (a, b, share) => a + (b - a) * share;
+	const ease = (share) => 1 - (1 - clamp(share)) ** 3;
+
+	const target = (time) => {
+		const next = TRACK.findIndex(([second]) => second > time);
+		if (next === -1) return TRACK.at(-1).slice(1);
+		const [a, b] = [TRACK[Math.max(0, next - 1)], TRACK[next]];
+		const share = b[0] === a[0] ? 0 : (time - a[0]) / (b[0] - a[0]);
+		return [1, 2, 3].map((i) => mix(a[i], b[i], share));
+	};
+
+	const reticle = (time) => {
+		const stops = [[0, 50, 50, 30], ...SEARCH.map(({ from, x, y, size }) => [from, x, y, size]), [LOCK, ...target(time)]];
+		const index = stops.findLastIndex(([from]) => time >= from);
+		const [from, ...place] = stops[Math.max(0, index)];
+		const before = stops[Math.max(0, index - 1)].slice(1);
+		const share = ease((time - from) / MOVE);
+		return place.map((value, i) => mix(before[i], value, share));
+	};
+
+	const draw = () => {
+		const time = video.currentTime;
+		const thermal = time - CUT;
+		const phase = thermal < 0 ? 'flight' : thermal < LOCK + MOVE ? 'search' : thermal < FOUND ? 'lock' : 'found';
+		const line = status[phase] ?? status.lock;
+		const since = phase === 'flight' ? time - 0.6 : phase === 'search' ? thermal : thermal - LOCK - MOVE;
+		const [x, y, size] = reticle(thermal);
+		const descent = clamp((thermal - 1.2) / 3.7) ** 2;
+
+		frame.dataset.phase = phase;
+		statusLine.textContent = line.slice(0, Math.max(0, Math.floor(since * TYPING)));
+		heightValue.textContent = mix(...reading.height, descent).toFixed(1).replace('.', ',');
+		zoomValue.textContent = Math.round(mix(...reading.zoom, descent));
+		const focus = thermal < 0 ? mix(0.36, 0.47, clamp((time - 2) / 5)) : 0.33;
+		const values = {
+			'--focus': focus.toFixed(4),
+			'--x': x.toFixed(2),
+			'--y': y.toFixed(2),
+			'--size': size.toFixed(2),
+			'--cut': thermal < 0 ? 0 : (1 - clamp(thermal / CUT_FADE)).toFixed(2),
+			'--typed': video.ended ? frame.dataset.length : Math.max(0, Math.floor((thermal - FOUND) * TYPING)),
+		};
+		for (const name in values) frame.style.setProperty(name, values[name]);
+	};
+
+	const label = () => {
+		control.textContent = video.ended ? controls.replay : video.paused ? controls.play : controls.pause;
+	};
+
+	let stopped = false; // paused by the visitor, so scrolling must not start it again
+	let request = 0;
+	const loop = () => {
+		draw();
+		if (!video.paused && !video.ended) request = requestAnimationFrame(loop);
+	};
+	const load = () => {
+		if (video.src) return;
+		const wide = frame.clientWidth * window.devicePixelRatio > 1280 && !navigator.connection?.saveData;
+		video.src = wide ? frame.dataset.film : frame.dataset.filmSmall;
+		video.preload = 'auto';
+	};
+	const play = () => {
+		load();
+		video.play().catch(label); // blocked: the last picture stays and the button offers to start
+	};
+
+	video.addEventListener('playing', () => {
+		frame.classList.add('is-running');
+		cancelAnimationFrame(request);
+		loop();
 	});
+	for (const name of ['play', 'pause', 'ended']) video.addEventListener(name, label);
+	video.addEventListener('ended', draw);
+	control.addEventListener('click', () => {
+		stopped = !video.paused && !video.ended;
+		if (stopped) video.pause();
+		else play();
+	});
+	label();
+	control.hidden = false;
+
+	new IntersectionObserver(([entry], observer) => {
+		if (!entry.isIntersecting || !motion.matches) return;
+		load();
+		observer.disconnect();
+	}, { rootMargin: '100% 0px' }).observe(frame);
+
+	new IntersectionObserver(([entry]) => {
+		if (!entry.isIntersecting) return video.pause();
+		if (entry.intersectionRatio >= 0.6 && motion.matches && !stopped && !video.ended) play();
+	}, { threshold: [0, 0.6] }).observe(frame);
 </script>
 
 <style>
-	/* Values without a script or with reduced motion: the finished thermal image. */
 	.thermal {
-		--scan: 1;
-		--pan: 0.5;
 		position: relative;
 	}
 
@@ -75,9 +192,10 @@ const sizes = 'max(100vw, 140svh)';
 		grid-template-rows: auto minmax(0, 1fr);
 	}
 
+	/* Holds the film on the screen for a while as the page scrolls. */
 	@media (prefers-reduced-motion: no-preference) {
 		.thermal {
-			height: 300svh;
+			height: 180svh;
 		}
 
 		.screen {
@@ -118,29 +236,44 @@ const sizes = 'max(100vw, 140svh)';
 		color: var(--color-text-muted);
 	}
 
+	/* The values describe the last picture of the film. */
 	.frame {
+		--x: 32.4;
+		--y: 57.1;
+		--size: 19.1;
+		--focus: 0.33;
+		--cut: 0;
+		--typed: 999;
+		--edge: clamp(1rem, 2.5cqw, 2.5rem);
 		position: relative;
 		overflow: clip;
+		background: var(--color-brand-black);
+		color: var(--color-white);
 		container-type: size;
+		font-family: var(--font-mono);
+		font-size: var(--text-base);
+		line-height: 1.5;
 	}
 
-	/* Covers the frame; where it is wider, the view pans along the roof. */
-	.roof {
+	/* Covers the frame. Where the frame is narrower, it shows the part around --focus,
+	   a share of the width that follows the drone and then the target. */
+	.picture {
 		--width: max(100cqw, 100cqh * 16 / 9);
 		position: absolute;
 		top: 50%;
-		left: 0;
+		left: clamp(100cqw - var(--width), 50cqw - var(--width) * var(--focus), 0px);
 		width: var(--width);
 		aspect-ratio: 16 / 9;
-		transform: translate(calc(var(--pan) * (100cqw - var(--width))), -50%);
-		will-change: transform;
+		transform: translateY(-50%);
 	}
 
-	.roof :global(picture) {
+	.picture :global(picture) {
 		display: contents;
 	}
 
-	.roof :global(img) {
+	.picture :global(img),
+	video,
+	.cut {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -148,90 +281,187 @@ const sizes = 'max(100vw, 140svh)';
 		object-fit: cover;
 	}
 
-	.heat {
-		position: absolute;
-		inset: 0;
-		clip-path: inset(0 calc((1 - var(--scan)) * 100%) 0 0);
+	video {
+		visibility: hidden;
 	}
 
-	.edge {
-		position: absolute;
-		inset-block: 0;
-		left: calc(var(--scan) * 100%);
-		width: 0.25rem;
-		margin-left: -0.125rem;
-		background: var(--color-brand-yellow);
-		opacity: clamp(0, (1 - var(--scan)) * 50, 1);
+	.is-running video {
+		visibility: visible;
 	}
 
-	/* Appears when the edge has passed it. */
-	.spot {
+	/* Picture noise at the moment the view changes to the thermal camera. */
+	.cut {
+		background: repeating-linear-gradient(var(--color-brand-black) 0 0.375rem, var(--color-brand-graphite) 0.375rem 0.5rem);
+		opacity: var(--cut);
+	}
+
+	[data-phase='flight'] .thermal-only {
+		visibility: hidden;
+	}
+
+	/* Four corners around the warm place, cut out of a full border. */
+	.reticle {
+		--length: 1.25rem;
 		position: absolute;
 		top: calc(var(--y) * 1%);
 		left: calc(var(--x) * 1%);
-		width: 4.5rem;
-		height: 4.5rem;
-		margin: -2.25rem;
-		border: var(--border-width-strong) solid var(--color-white);
-		opacity: clamp(0, (var(--scan) * 100 - var(--x) - 1) / 4, 1);
+		width: calc(var(--size) * 1.3%);
+		min-width: 4rem;
+		aspect-ratio: 1.15;
+		border: 0.1875rem solid var(--color-white);
+		transform: translate(-50%, -50%);
+		mask:
+			conic-gradient(#000 0 0) 0 0 / var(--length) var(--length) no-repeat,
+			conic-gradient(#000 0 0) 100% 0 / var(--length) var(--length) no-repeat,
+			conic-gradient(#000 0 0) 0 100% / var(--length) var(--length) no-repeat,
+			conic-gradient(#000 0 0) 100% 100% / var(--length) var(--length) no-repeat;
+		mask-clip: border-box;
+		mask-origin: border-box;
 	}
 
-	.label {
+	[data-phase='lock'] .reticle,
+	[data-phase='found'] .reticle {
+		border-color: var(--color-brand-yellow);
+	}
+
+	.display {
 		position: absolute;
-		bottom: calc(100% + var(--space-2));
-		left: calc(var(--border-width-strong) * -1);
-		padding: var(--space-2) var(--space-3);
+		inset: var(--edge);
+		text-shadow: 0 0 0.5rem var(--color-brand-black);
+	}
+
+	.display p {
+		position: absolute;
+		margin: 0;
+	}
+
+	.corner {
+		position: absolute;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: solid var(--color-white);
+		border-width: var(--border-width-strong) 0 0 var(--border-width-strong);
+	}
+
+	.corner:nth-child(2) {
+		right: 0;
+		rotate: 90deg;
+	}
+
+	/* The button stands in the fourth corner. */
+	.corner:nth-child(3) {
+		bottom: 0;
+		rotate: 270deg;
+	}
+
+	.display .camera {
+		top: var(--space-4);
+		left: var(--space-5);
+		color: var(--color-brand-yellow);
+	}
+
+	.display .values {
+		top: var(--space-4);
+		right: var(--space-5);
+		display: flex;
+		gap: var(--space-6);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.display .status {
+		bottom: var(--space-4);
+		left: var(--space-5);
+	}
+
+	.display .readout {
+		top: 50%;
+		left: 47%;
+		min-width: 17rem;
+		padding: var(--space-4) var(--space-5);
+		border-left: 0.375rem solid var(--color-brand-yellow);
+		background: var(--color-brand-black);
+		font-size: var(--text-base);
+		text-shadow: none;
+		transform: translateY(-50%);
+	}
+
+	.frame:not([data-phase='found']) .readout {
+		visibility: hidden;
+	}
+
+	/* Typed: shows as many characters as --typed has reached on this line. */
+	.readout span {
+		display: block;
+		width: fit-content;
+		white-space: nowrap;
+		clip-path: inset(0 calc(100% - max(0, var(--typed) - var(--from)) * 1ch) 0 0);
+	}
+
+	.readout span:first-child {
+		color: var(--color-brand-yellow);
+	}
+
+	.readout span:nth-child(2) {
+		font-size: var(--text-3xl);
+		font-weight: 500;
+		line-height: 1.25;
+	}
+
+	.control {
+		position: absolute;
+		right: var(--edge);
+		bottom: var(--edge);
+		min-height: 2.75rem;
+		padding: 0 var(--space-4);
+		border: var(--border-width) solid var(--color-white);
 		background: var(--color-brand-black);
 		color: var(--color-white);
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
-		line-height: 1.5;
-		white-space: nowrap;
+		font: inherit;
+		cursor: pointer;
+		transition: background var(--duration-fast), color var(--duration-fast);
 	}
 
-	.label strong {
-		display: block;
-		color: var(--color-brand-yellow);
-		font-size: var(--text-base);
-		font-weight: 500;
+	.control[hidden] {
+		display: none;
 	}
 
-	.flip .label {
-		right: calc(var(--border-width-strong) * -1);
-		left: auto;
+	.control:hover {
+		border-color: var(--color-brand-yellow);
+		background: var(--color-brand-yellow);
+		color: var(--color-brand-black);
+	}
+
+	/* Upright frame: no room beside the target, so the readout stands above it,
+	   where the reticle ends at 38 % of the height. */
+	@container (max-aspect-ratio: 1) {
+		.display .readout {
+			top: max(3.75rem, 38cqh - 8.5rem);
+			left: var(--space-5);
+			min-width: 0;
+			padding: var(--space-2) var(--space-4);
+			font-size: var(--text-sm);
+			transform: none;
+		}
+
+		.readout span:nth-child(2) {
+			font-size: var(--text-xl);
+		}
+
+		.display,
+		.control {
+			font-size: var(--text-sm);
+		}
+
+		.display .values {
+			flex-direction: column;
+			align-items: end;
+			gap: 0;
+		}
 	}
 
 	@media (max-width: 680px) {
 		h2 {
 			font-size: var(--text-4xl);
-		}
-
-		.spot {
-			width: 3.5rem;
-			height: 3.5rem;
-			margin: -1.75rem;
-		}
-	}
-
-	/* Still image: the whole roof must fit a narrow screen, so only the marks remain. */
-	@media (prefers-reduced-motion: reduce) and (max-width: 900px) {
-		.screen {
-			height: auto;
-			min-height: 0;
-		}
-
-		.frame {
-			aspect-ratio: 16 / 9;
-		}
-
-		.spot {
-			width: 2rem;
-			height: 2rem;
-			margin: -1rem;
-		}
-
-		.label {
-			display: none;
 		}
 	}
 </style>
