@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
 import Header from '../../components/layout/Header.astro';
 import Contact from '../../components/sections/Contact.astro';
 import { routes } from '../../config/site.js';
@@ -19,4 +20,5 @@ const alternates = { hr: routes.hr.contact, de: routes.de.contact };
 	<main id="main">
 		<Contact lang="de" />
 	</main>
+	<Footer lang="de" />
 </Layout>

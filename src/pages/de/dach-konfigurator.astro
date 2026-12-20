@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Footer from '../../components/layout/Footer.astro';
 import Header from '../../components/layout/Header.astro';
 import Calculator from '../../components/sections/Calculator.astro';
 import { routes } from '../../config/site.js';
@@ -19,4 +20,5 @@ const alternates = { hr: routes.hr.calculator, de: routes.de.calculator };
 	<main id="main">
 		<Calculator lang="de" />
 	</main>
+	<Footer lang="de" />
 </Layout>

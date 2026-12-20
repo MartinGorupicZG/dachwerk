@@ -1,0 +1,211 @@
+---
+import { company, contact, routes } from '../../config/site.js';
+import { contactContent } from '../../i18n/contact.js';
+import { footerContent } from '../../i18n/footer.js';
+import { headerContent } from '../../i18n/header.js';
+
+const { lang = 'hr' } = Astro.props;
+const t = footerContent[lang];
+const labels = contactContent[lang];
+/* Projects join the list when the page exists. */
+const links = headerContent[lang].links.filter(({ href }) => href !== routes[lang].projects);
+const facts = [
+	[labels.company.oib, company.oib],
+	[labels.company.register, `${labels.company.court}, MBS ${company.mbs}`],
+	[labels.company.capital, company.capital],
+	[labels.company.director, company.director],
+];
+---
+
+<footer class="footer section--dark">
+	<div class="top">
+		<nav class="nav" aria-label={t.nav}>
+			{links.map((link) => <a href={link.href}>{link.label}</a>)}
+		</nav>
+
+		<div class="contact">
+			<p>
+				<span class="label">{labels.phone}</span>
+				<a class="value" href={contact.phoneHref}>{contact.phone}</a>
+			</p>
+			<p>
+				<span class="label">{labels.email}</span>
+				<a class="value" href={`mailto:${contact.email}`}>{contact.email}</a>
+			</p>
+			<address>
+				<span class="label">{labels.company.address}</span>
+				{company.street}<br />{company.city}<br />{labels.company.country}
+			</address>
+		</div>
+	</div>
+
+	<div class="logo-frame">
+		<img class="wordmark" src="/dachwerk-logo-primary.svg" alt="DACHWERK" width="1048" height="165" loading="lazy" />
+	</div>
+
+	<div class="legal">
+		<p>© {new Date().getFullYear()} {company.name}</p>
+		<dl>
+			{facts.map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+		</dl>
+		<a class="to-top" href="#top">{t.top} <span aria-hidden="true">↑</span></a>
+	</div>
+</footer>
+
+<style>
+	/* Fills the screen; the logo and company data settle at the bottom. */
+	.footer {
+		display: flex;
+		min-height: 100svh;
+		flex-direction: column;
+		gap: var(--space-16);
+		padding: var(--section-space) var(--container-gutter) var(--space-8);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	.top {
+		display: grid;
+		grid-template-columns: 7fr 5fr;
+		gap: var(--space-12) var(--space-16);
+	}
+
+	.nav {
+		display: grid;
+		justify-items: start;
+		align-content: start;
+	}
+
+	.nav a {
+		font-size: var(--text-6xl);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		line-height: var(--leading-tight);
+		text-decoration: none;
+		transition: color var(--duration-normal) var(--ease-standard);
+	}
+
+	.nav a:hover {
+		color: var(--color-accent);
+	}
+
+	.contact {
+		display: grid;
+		align-content: start;
+		gap: var(--space-8);
+	}
+
+	address {
+		font-style: normal;
+		line-height: var(--leading-normal);
+	}
+
+	.label {
+		display: block;
+		margin-bottom: var(--space-2);
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		font-weight: 500;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+	}
+
+	.value {
+		font-size: var(--text-3xl);
+		font-stretch: 87.5%;
+		font-weight: var(--font-weight-extrabold);
+		letter-spacing: var(--tracking-tight);
+		line-height: var(--leading-tight);
+		text-decoration: none;
+	}
+
+	.value:hover,
+	.to-top:hover {
+		text-decoration: underline;
+		text-decoration-thickness: 0.06em;
+		text-underline-offset: 0.15em;
+	}
+
+	.logo-frame {
+		margin-top: auto;
+		overflow: clip;
+	}
+
+	.wordmark {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.legal {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-4) var(--space-8);
+		padding-top: var(--space-6);
+		border-top: var(--border-width) solid var(--color-border);
+		color: var(--color-text-muted);
+		font-size: var(--text-xs);
+	}
+
+	dl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+		margin: 0;
+	}
+
+	dl div {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	dd {
+		margin: 0;
+		color: var(--color-text);
+	}
+
+	.to-top {
+		padding-block: var(--space-3);
+		color: var(--color-text);
+		font-size: var(--text-sm);
+		font-weight: var(--font-weight-semibold);
+		text-decoration: none;
+	}
+
+	/* The logo rises into place as the end of the page comes into view. */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.logo-frame {
+				view-timeline: --footer-logo;
+			}
+
+			.wordmark {
+				animation: rise linear both;
+				animation-timeline: --footer-logo;
+				animation-range: entry 0% entry 100%;
+			}
+		}
+	}
+
+	@keyframes rise {
+		from {
+			transform: translateY(100%);
+		}
+	}
+
+	@media (max-width: 900px) {
+		.top {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 680px) {
+		.legal,
+		dl {
+			flex-direction: column;
+		}
+	}
+</style>
