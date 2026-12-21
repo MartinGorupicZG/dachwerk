@@ -74,7 +74,8 @@ const [dach, werk] = name.parts;
 		min-height: 34rem;
 		grid-template-rows: auto minmax(0, 1fr);
 		gap: var(--space-6);
-		padding: clamp(1.5rem, 5svh, 3rem) var(--container-gutter);
+		/* The header can come back over the pinned screen; the title stays below it. */
+		padding: calc(var(--header-bar) + clamp(0.75rem, 3svh, 2rem)) var(--container-gutter) clamp(1.5rem, 5svh, 3rem);
 		overflow: clip;
 	}
 

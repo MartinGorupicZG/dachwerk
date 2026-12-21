@@ -29,7 +29,7 @@ export const aboutContent = {
 		title: 'Jedna ekipa za cijeli krov',
 		text: 'U Hrvatskoj krovopokrivač često izrađuje i krovnu konstrukciju. Za to imamo znanje i sav alat, pa ne moraš usklađivati tesara, krovopokrivača i limara.',
 		items: [
-			{ id: 'pitched', name: 'Konstrukcija i kosi krov', text: 'Rogovi, letve, folija i pokrov.' },
+			{ id: 'pitched', name: 'Konstrukcija i kosi krov', text: 'Krovna konstrukcija, letve, folija i pokrov.' },
 			{ id: 'flat', name: 'Ravni krov', text: 'Izolacija i hidroizolacija.' },
 			{ id: 'metalwork', name: 'Limarija', text: 'Opšavi, oluci i falcani lim.' },
 			{ id: 'repairs', name: 'Sanacije', text: 'Popravci i obnova starih krovova.' },

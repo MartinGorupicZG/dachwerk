@@ -1,0 +1,236 @@
+---
+/* Own cursor for a mouse: a yellow dot and a ring that follows it a moment later. Over
+   links and buttons the ring turns into the yellow sight of the menu button and the drone
+   film. Text fields and the 3D house keep the system cursor, which is more precise there.
+   Touch screens, and pages without the script, keep the system cursor. */
+---
+
+<div class="cursor" data-cursor aria-hidden="true" popover="manual">
+	<span class="ring"><span></span><span></span></span>
+	<span class="dot"></span>
+</div>
+
+<script>
+	const cursor = document.querySelector('[data-cursor]');
+	const ring = cursor.querySelector('.ring');
+	const dot = cursor.querySelector('.dot');
+	const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const FOLLOW = 14; // how fast the ring closes in on the dot, per second
+
+	const INTERACTIVE = 'a[href], button, label, summary, select, [role="button"], input[type="checkbox"], input[type="radio"], input[type="submit"]';
+	const NATIVE = 'input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]), textarea, [contenteditable], [data-viewport]';
+
+	/* Colour of the ground under the pointer: the first element with a background of its
+	   own. Photos, films and the 3D house count as dark. Kept per element. */
+	const tones = new WeakMap();
+	const toneOf = (element) => {
+		if (tones.has(element)) return tones.get(element);
+		let tone = 'dark';
+		for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+			if (node.matches('img, video, canvas, picture')) break;
+			const [red, green, blue, alpha = 1] = (getComputedStyle(node).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+			if (!alpha) continue;
+			if (red > 200 && green > 150 && blue < 90) tone = 'yellow';
+			else if (0.2126 * red + 0.7152 * green + 0.0722 * blue > 150) tone = 'light';
+			break;
+		}
+		tones.set(element, tone);
+		return tone;
+	};
+
+	const point = { x: -100, y: -100 };
+	const trail = { x: -100, y: -100 };
+	let running = false;
+	let started = false;
+	let last = 0;
+
+	/* Time based, so the ring follows alike on 60 Hz and 120 Hz screens. */
+	const frame = (time) => {
+		const step = last ? Math.min((time - last) / 1000, 0.1) : 1 / 60;
+		last = time;
+		const share = reducedMotion.matches ? 1 : 1 - Math.exp(-FOLLOW * step);
+		trail.x += (point.x - trail.x) * share;
+		trail.y += (point.y - trail.y) * share;
+		ring.style.translate = `${trail.x}px ${trail.y}px`;
+		running = Math.abs(point.x - trail.x) + Math.abs(point.y - trail.y) > 0.1;
+		if (running) requestAnimationFrame(frame);
+		else last = 0;
+	};
+
+	/* The cursor sits in the top layer; it must also be above the menu, opened later. */
+	const raise = () => {
+		if (!cursor.matches(':popover-open')) return;
+		cursor.hidePopover();
+		cursor.showPopover();
+	};
+
+	const start = () => {
+		started = true;
+		cursor.showPopover();
+		document.documentElement.classList.add('has-cursor');
+		trail.x = point.x;
+		trail.y = point.y;
+	};
+
+	const stop = () => {
+		started = false;
+		if (cursor.matches(':popover-open')) cursor.hidePopover();
+		document.documentElement.classList.remove('has-cursor');
+	};
+
+	document.addEventListener(
+		'pointermove',
+		(event) => {
+			if (event.pointerType !== 'mouse' || !mouse.matches) return;
+			point.x = event.clientX;
+			point.y = event.clientY;
+			if (!started) start();
+			dot.style.translate = `${point.x}px ${point.y}px`;
+			const target = event.target instanceof Element ? event.target : null;
+			cursor.dataset.state = !target ? '' : target.closest(NATIVE) ? 'native' : target.closest(INTERACTIVE) ? 'link' : '';
+			cursor.dataset.tone = target ? toneOf(target) : 'dark';
+			cursor.classList.remove('is-away');
+			if (!running) {
+				running = true;
+				requestAnimationFrame(frame);
+			}
+		},
+		{ passive: true },
+	);
+	document.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+	document.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
+	document.documentElement.addEventListener('pointerleave', () => cursor.classList.add('is-away'));
+	mouse.addEventListener('change', () => mouse.matches || stop());
+
+	const menu = document.querySelector('[data-menu]');
+	if (menu) new MutationObserver(raise).observe(menu, { attributes: true, attributeFilter: ['open'] });
+</script>
+
+<style>
+	/* The system cursor goes away only while this one is shown; !important wins over the
+	   cursor of every component. */
+	:global(html.has-cursor),
+	:global(html.has-cursor *) {
+		cursor: none !important;
+	}
+
+	:global(html.has-cursor :is(input:not([type='checkbox'], [type='radio'], [type='submit'], [type='button']), textarea, [contenteditable])) {
+		cursor: text !important;
+	}
+
+	:global(html.has-cursor [data-viewport] canvas) {
+		cursor: grab !important;
+	}
+
+	.cursor {
+		position: fixed;
+		inset: 0;
+		width: auto;
+		height: auto;
+		margin: 0;
+		padding: 0;
+		overflow: visible;
+		border: 0;
+		background: transparent;
+		pointer-events: none;
+	}
+
+	.dot,
+	.ring {
+		position: fixed;
+		top: 0;
+		left: 0;
+		will-change: translate;
+	}
+
+	.dot {
+		width: 6px;
+		height: 6px;
+		margin: -3px 0 0 -3px;
+		border-radius: 50%;
+		background: var(--color-accent);
+	}
+
+	.ring {
+		width: 2.25rem;
+		height: 2.25rem;
+		margin: -1.125rem 0 0 -1.125rem;
+		border: 1.5px solid var(--color-white);
+		border-radius: 50%;
+		transition:
+			scale var(--duration-slow) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard),
+			opacity var(--duration-normal) var(--ease-standard);
+	}
+
+	/* The cross of the sight, hidden until a link is under the pointer. */
+	.ring span {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 45%;
+		height: 1.5px;
+		margin: -0.75px 0 0 -22.5%;
+		background: var(--color-accent);
+		scale: 0 1;
+		transition: scale var(--duration-slow) var(--ease-standard);
+	}
+
+	.ring span:last-child {
+		rotate: 90deg;
+	}
+
+	.cursor[data-state='link'] .ring {
+		border-color: var(--color-accent);
+		scale: 1.5;
+	}
+
+	/* On light ground the ring turns black; on yellow the dot and the sight too. */
+	.cursor[data-tone='light'] .ring {
+		border-color: var(--color-brand-black);
+	}
+
+	.cursor[data-tone='light'][data-state='link'] .ring {
+		border-color: var(--color-accent);
+		background: var(--color-brand-black);
+	}
+
+	.cursor[data-tone='yellow'] .ring {
+		border-color: var(--color-brand-black);
+	}
+
+	.cursor[data-tone='yellow'] .dot,
+	.cursor[data-tone='yellow'] .ring span {
+		background: var(--color-brand-black);
+	}
+
+	.cursor[data-state='link'] .ring span {
+		scale: 1;
+	}
+
+	.cursor[data-state='link'] .dot {
+		scale: 0;
+	}
+
+	.cursor.is-down .ring {
+		scale: 0.8;
+	}
+
+	.cursor[data-state='link'].is-down .ring {
+		scale: 1.25;
+	}
+
+	.cursor[data-state='native'] .ring,
+	.cursor[data-state='native'] .dot,
+	.cursor.is-away .ring,
+	.cursor.is-away .dot {
+		opacity: 0;
+	}
+
+	.dot {
+		transition:
+			scale var(--duration-normal) var(--ease-standard),
+			opacity var(--duration-normal) var(--ease-standard);
+	}
+</style>

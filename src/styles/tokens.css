@@ -92,6 +92,8 @@
   --container-wide: 90rem;       /* 1440px */
   --container-narrow: 48rem;     /* 768px */
   --container-gutter: clamp(1rem, 4vw, 2.5rem);
+  /* Height of the fixed header once the page has scrolled; pinned screens keep clear of it. */
+  --header-bar: 4.5rem;
   --section-space: clamp(4rem, 8vw, 7.5rem);
   --section-space-compact: clamp(2.5rem, 5vw, 4.5rem);
   --grid-gap: clamp(1rem, 2.5vw, 2rem);

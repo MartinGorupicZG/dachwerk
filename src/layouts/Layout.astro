@@ -1,5 +1,6 @@
 ---
 import '../styles/index.css';
+import Cursor from '../components/layout/Cursor.astro';
 import archivo from '../assets/fonts/archivo-latin.woff2';
 import archivoExt from '../assets/fonts/archivo-latin-ext.woff2';
 
@@ -51,6 +52,7 @@ const ogImage = new URL('/dachwerk-og-image-1200x630.jpg', Astro.site);
 	</head>
 	<body>
 		<slot />
+		<Cursor />
 		<script>
 			import '../utils/smooth-scroll.js';
 		</script>

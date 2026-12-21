@@ -1,12 +1,15 @@
-/* Section id is the anchor used in config/site.js. Item ids match config/house-drawing.js;
-   layer ids match data-layer in components/graphics/HouseSection.astro. */
+/* Section id is the anchor used in config/site.js. Item and layer ids match config/pricing.js,
+   config/house-model.js and the objects in public/models/dachwerk-kuca.glb. */
 export const servicesContent = {
 	hr: {
 		id: 'usluge',
 		eyebrow: 'Usluge',
 		title: 'Složi svoj krov.',
 		hint: 'Odaberi dio krova, dodaj slojeve koje trebaš i odmah izračunaj okvirnu cijenu.',
-		drawing: 'Presjek kuće s kosim krovom i prizemnim dijelom s ravnim krovom',
+		drawing: '3D model kuće s kosim krovom i prizemnim dijelom s ravnim krovom, slojevi su prikazani u presjeku',
+		loading: 'Učitavam 3D model…',
+		failed: '3D model se ne može prikazati u ovom pregledniku. Slojeve možeš odabrati na popisu.',
+		units: { m2: 'm²', m: 'm', pc: 'kom' },
 		reset: 'Cijela kuća',
 		selectAll: 'Odaberi sve',
 		clearAll: 'Poništi sve',
@@ -23,8 +26,9 @@ export const servicesContent = {
 			widthLabel: 'Širina (m)',
 			slopesLabel: 'Broj ploha',
 			invalid: 'Upiši broj veći od 0, na primjer 120 ili 120,5.',
+			quantities: 'Količine',
 			total: 'Ukupno',
-			note: 'Informativni izračun. Točna cijena ovisi o stanju krova i materijalu.',
+			note: 'Informativni izračun, cijene bez PDV-a. Točna cijena ovisi o stanju krova i materijalu.',
 			send: 'Pošalji upit',
 		},
 		mail: {
@@ -41,11 +45,11 @@ export const servicesContent = {
 				text: 'Sustavi za ravne krovove s hidroizolacijom, od podloge do završnog sloja.',
 				choose: 'Odaberi slojeve',
 				layers: [
-					{ id: 'finish', name: 'Završni sloj' },
 					{ id: 'membrane', name: 'Hidroizolacijska membrana' },
 					{ id: 'insulation', name: 'Toplinska izolacija' },
 					{ id: 'vapour', name: 'Parna brana' },
 					{ id: 'structure', name: 'Nosiva konstrukcija' },
+					{ id: 'outlet', name: 'Slivnik' },
 				],
 			},
 			{
@@ -56,9 +60,14 @@ export const servicesContent = {
 				layers: [
 					{ id: 'covering', name: 'Pokrov' },
 					{ id: 'battens', name: 'Letve' },
+					{ id: 'counterbattens', name: 'Kontraletve' },
 					{ id: 'underlay', name: 'Krovna folija' },
 					{ id: 'insulation', name: 'Toplinska izolacija' },
-					{ id: 'lining', name: 'Unutarnja obloga' },
+					{ id: 'boarding', name: 'Daščana oplata' },
+					{ id: 'rafters', name: 'Krovna konstrukcija' },
+					/* Extras: no part on the house, only a checkbox. */
+					{ id: 'teardown', name: 'Demontaža starog krova', extra: true },
+					{ id: 'scaffold', name: 'Skela i odvoz otpada', extra: true },
 				],
 			},
 			{
@@ -67,10 +76,14 @@ export const servicesContent = {
 				text: 'Opšavi, oluci i krovni detalji od lima.',
 				choose: 'Odaberi elemente',
 				layers: [
-					{ id: 'chimney', name: 'Opšav dimnjaka' },
-					{ id: 'eaves', name: 'Okapni lim' },
 					{ id: 'gutter', name: 'Oluk' },
+					{ id: 'gutterhooks', name: 'Kuke za oluk' },
 					{ id: 'downpipe', name: 'Odvodna cijev' },
+					{ id: 'eaves', name: 'Okapni lim' },
+					{ id: 'verge', name: 'Zabatni lim' },
+					{ id: 'chimney', name: 'Opšav dimnjaka' },
+					{ id: 'snowguard', name: 'Snjegobrani' },
+					{ id: 'coping', name: 'Atika lim' },
 				],
 			},
 		],
@@ -80,7 +93,10 @@ export const servicesContent = {
 		eyebrow: 'Leistungen',
 		title: 'Stellen Sie Ihr Dach zusammen.',
 		hint: 'Wählen Sie den Dachbereich und die gewünschten Schichten und berechnen Sie sofort einen Richtpreis.',
-		drawing: 'Schnitt durch ein Haus mit Steildach und eingeschossigem Anbau mit Flachdach',
+		drawing: '3D-Modell eines Hauses mit Steildach und eingeschossigem Anbau mit Flachdach, die Schichten sind im Schnitt dargestellt',
+		loading: '3D-Modell wird geladen…',
+		failed: 'Das 3D-Modell kann in diesem Browser nicht angezeigt werden. Die Schichten können Sie in der Liste auswählen.',
+		units: { m2: 'm²', m: 'm', pc: 'Stk.' },
 		reset: 'Ganzes Haus',
 		selectAll: 'Alle auswählen',
 		clearAll: 'Alle abwählen',
@@ -97,8 +113,9 @@ export const servicesContent = {
 			widthLabel: 'Breite (m)',
 			slopesLabel: 'Anzahl Flächen',
 			invalid: 'Bitte eine Zahl größer als 0 eingeben, zum Beispiel 120 oder 120,5.',
+			quantities: 'Mengen',
 			total: 'Gesamt',
-			note: 'Unverbindliche Schätzung. Der genaue Preis hängt von Dachzustand und Material ab.',
+			note: 'Unverbindliche Schätzung, Preise zzgl. MwSt. Der genaue Preis hängt von Dachzustand und Material ab.',
 			send: 'Anfrage senden',
 		},
 		mail: {
@@ -115,11 +132,11 @@ export const servicesContent = {
 				text: 'Flachdachsysteme mit Abdichtung, vom Untergrund bis zur obersten Lage.',
 				choose: 'Schichten auswählen',
 				layers: [
-					{ id: 'finish', name: 'Oberste Schicht' },
 					{ id: 'membrane', name: 'Abdichtungsbahn' },
 					{ id: 'insulation', name: 'Wärmedämmung' },
 					{ id: 'vapour', name: 'Dampfsperre' },
 					{ id: 'structure', name: 'Tragkonstruktion' },
+					{ id: 'outlet', name: 'Dachablauf' },
 				],
 			},
 			{
@@ -130,9 +147,13 @@ export const servicesContent = {
 				layers: [
 					{ id: 'covering', name: 'Eindeckung' },
 					{ id: 'battens', name: 'Lattung' },
+					{ id: 'counterbattens', name: 'Konterlattung' },
 					{ id: 'underlay', name: 'Unterdeckbahn' },
 					{ id: 'insulation', name: 'Wärmedämmung' },
-					{ id: 'lining', name: 'Innenverkleidung' },
+					{ id: 'boarding', name: 'Dachschalung' },
+					{ id: 'rafters', name: 'Dachstuhl' },
+					{ id: 'teardown', name: 'Abriss des alten Daches', extra: true },
+					{ id: 'scaffold', name: 'Gerüst und Entsorgung', extra: true },
 				],
 			},
 			{
@@ -141,10 +162,14 @@ export const servicesContent = {
 				text: 'Einfassungen, Dachrinnen und Dachdetails aus Blech.',
 				choose: 'Elemente auswählen',
 				layers: [
-					{ id: 'chimney', name: 'Kaminanschluss' },
-					{ id: 'eaves', name: 'Traufblech' },
 					{ id: 'gutter', name: 'Dachrinne' },
+					{ id: 'gutterhooks', name: 'Rinnenhaken' },
 					{ id: 'downpipe', name: 'Fallrohr' },
+					{ id: 'eaves', name: 'Traufblech' },
+					{ id: 'verge', name: 'Ortgangblech' },
+					{ id: 'chimney', name: 'Kaminanschluss' },
+					{ id: 'snowguard', name: 'Schneefang' },
+					{ id: 'coping', name: 'Attikaabdeckung' },
 				],
 			},
 		],

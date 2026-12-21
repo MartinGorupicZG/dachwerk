@@ -18,9 +18,9 @@ export const company = {
 	oib: '81404107201',
 	mbs: '081518417',
 	capital: '1,00 €',
-	bank: '', // name and seat of the bank
-	iban: '',
-	vatId: '',
+	bank: 'Erste & Steiermärkische Bank d.d., Rijeka',
+	iban: 'HR40 2402 0061 1011 7075 9',
+	vatId: 'HR81404107201',
 	director: 'Martin Gorupić',
 };
 

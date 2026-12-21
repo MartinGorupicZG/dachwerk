@@ -72,8 +72,8 @@ export const servicePages = {
 					{ name: 'Pokrov', text: 'Crijep, šindra ili lim. Prva zaštita od kiše, snijega i vjetra.' },
 					{ name: 'Letve i kontraletve', text: 'Nose pokrov i stvaraju prostor za prozračivanje.' },
 					{ name: 'Krovna folija', text: 'Druga zaštita od vode, propušta vlagu iz krova van.' },
-					{ name: 'Toplinska izolacija', text: 'Između, iznad ili ispod rogova.' },
-					{ name: 'Rogovi', text: 'Drvena konstrukcija koja nosi cijeli krov.' },
+					{ name: 'Toplinska izolacija', text: 'Unutar krovne konstrukcije, iznad ili ispod nje.' },
+					{ name: 'Krovna konstrukcija', text: 'Drvena konstrukcija koja nosi cijeli krov.' },
 				],
 			},
 			materials: {
@@ -278,7 +278,7 @@ export const servicePages = {
 					{ name: 'Lattung und Konterlattung', text: 'Trägt die Eindeckung und schafft Raum für die Belüftung.' },
 					{ name: 'Unterdeckbahn', text: 'Zweiter Schutz vor Wasser, lässt Feuchtigkeit nach außen.' },
 					{ name: 'Wärmedämmung', text: 'Zwischen, auf oder unter den Sparren.' },
-					{ name: 'Sparren', text: 'Die Holzkonstruktion, die das ganze Dach trägt.' },
+					{ name: 'Dachstuhl', text: 'Die Holzkonstruktion, die das ganze Dach trägt.' },
 				],
 			},
 			materials: {

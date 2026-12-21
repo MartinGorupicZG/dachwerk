@@ -219,7 +219,8 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		align-items: end;
 		justify-content: space-between;
 		gap: var(--space-5) var(--space-16);
-		padding-block: clamp(2rem, 6svh, 4rem) clamp(1.25rem, 4svh, 2.5rem);
+		/* The header can come back over the pinned screen; the title stays below it. */
+		padding-block: calc(var(--header-bar) + clamp(0.75rem, 3svh, 2rem)) clamp(1.25rem, 4svh, 2.5rem);
 	}
 
 	h2 {

@@ -1,54 +1,59 @@
 ---
-import HouseSection from '../graphics/HouseSection.astro';
 import { servicesContent } from '../../i18n/services.js';
-import { stage, views } from '../../config/house-drawing.js';
+import { views } from '../../config/house-model.js';
 import { layerPrices } from '../../config/pricing.js';
+import { layerDetails } from '../../i18n/layer-details.js';
 
-/* House drawing with three steps: pick a service, pick its layers, estimate the price. */
+/* 3D house with three steps: pick a service, pick its layers, estimate the price.
+   Clicking a part of the house does the same as its checkbox; the list and the
+   checkboxes stay the real controls for keyboard and screen readers. */
 const { lang = 'hr' } = Astro.props;
 const t = servicesContent[lang];
+const d = layerDetails[lang];
 const letter = (index) => String.fromCharCode(65 + index);
 const price = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'hr-HR', { maximumFractionDigits: 2 });
 const number = (index) => String(index + 1).padStart(2, '0');
+const perUnit = (item, layer) => {
+	const { price: amount, unit } = layerPrices[item][layer];
+	return `${price.format(amount)} €/${t.units[unit]}`;
+};
+/* Elements priced by the metre or the piece get their own quantity field. */
+const counted = t.items.flatMap((item) =>
+	item.layers
+		.filter((layer) => layerPrices[item.id][layer.id].unit !== 'm2')
+		.map((layer) => ({ item: item.id, ...layer, unit: layerPrices[item.id][layer.id].unit })),
+);
 /* Texts the script needs; everything else is rendered here. */
-const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clearAll: t.clearAll };
+const texts = {
+	lang,
+	items: t.items,
+	mail: t.mail,
+	units: t.units,
+	failed: t.failed,
+	selectAll: t.selectAll,
+	clearAll: t.clearAll,
+	add: d.add,
+	remove: d.remove,
+};
 ---
 
 <div class="configurator" data-configurator data-texts={JSON.stringify(texts)}>
 	<div class="explorer">
 		<div class="stage" data-stage>
-			<svg viewBox={`0 0 ${stage.width} ${stage.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={t.drawing}>
-				<g class="camera" data-camera>
-					<HouseSection />
-					{
-						t.items.map(({ id, layers }) => (
-							<g class="leaders" data-labels={id}>
-								{layers.map((layer) => {
-									const [x, y, toX, toY] = views[id].markers[layer.id];
-									return (
-										<>
-											<path d={`M${x} ${y}L${toX} ${toY}`} />
-											<circle cx={toX} cy={toY} r="1.1" />
-										</>
-									);
-								})}
-							</g>
-						))
-					}
-				</g>
-			</svg>
+			<div class="viewport" data-viewport role="img" aria-label={t.drawing}></div>
+			<p class="status" data-status>{t.loading}</p>
 
 			<!-- Shortcuts for the pointer. The list and the checkboxes are the real controls. -->
 			{
 				t.items.map(({ id, title }, index) => (
-					<button class="spot" type="button" tabindex="-1" aria-hidden="true" title={title} data-select={id} data-point={views[id].spot.join()}>
+					<button class="spot" type="button" tabindex="-1" aria-hidden="true" title={title} data-select={id} data-point={JSON.stringify(views[id].spot)}>
 						{number(index)}
 					</button>
 				))
 			}
 			{
 				t.items.map(({ id, layers }) =>
-					layers.map((layer, index) => (
+					layers.filter((layer) => !layer.extra).map((layer, index) => (
 						<button
 							class="marker"
 							type="button"
@@ -57,11 +62,71 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 							title={layer.name}
 							data-labels={id}
 							data-toggle={`${id}-${layer.id}`}
-							data-point={views[id].markers[layer.id].slice(0, 2).join()}
+							data-point={JSON.stringify(views[id].markers[layer.id])}
 						>
 							{letter(index)}
 						</button>
 					)),
+				)
+			}
+
+			<div class="zoom">
+				<span class="zoom-hint">{d.zoomHint}</span>
+				<button type="button" data-zoom-by="0.7" aria-label={d.zoomIn}>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+				</button>
+				<button type="button" data-zoom-by="1.4" aria-label={d.zoomOut}>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+				</button>
+			</div>
+		</div>
+
+		<!-- What a layer does and what goes into it; opened from the house, a letter or the list. -->
+		<div class="cards">
+			{
+				t.items.map((item) =>
+					item.layers.filter((layer) => !layer.extra).map((layer, index) => {
+						const key = `${item.id}-${layer.id}`;
+						const info = d[item.id][layer.id];
+						return (
+							<section class="card" data-card={key} aria-labelledby={`${key}-card`} hidden>
+								<div class="card-head">
+									<span class="letter" aria-hidden="true">{letter(index)}</span>
+									<div>
+										<p class="card-label">{item.title}</p>
+										<h4 id={`${key}-card`} tabindex="-1">{layer.name}</h4>
+									</div>
+									<button class="card-close" type="button" data-card-close aria-label={d.close}>
+										<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+									</button>
+								</div>
+								<p class="card-label">{d.use}</p>
+								<p>{info.use}</p>
+								<p class="card-label">{d.materials}</p>
+								<ul class="card-materials" role="list">
+									{info.materials.map(([name, note]) => (
+										<li>
+											<strong>{name}</strong>
+											<span>{note}</span>
+										</li>
+									))}
+								</ul>
+								<p class="card-label">{d.specs}</p>
+								<dl class="card-specs">
+									{info.specs.map(([term, value]) => (
+										<div>
+											<dt>{term}</dt>
+											<dd>{value}</dd>
+										</div>
+									))}
+								</dl>
+								<p class="card-note">{d.note}</p>
+								<button class="button button--small" type="button" data-card-toggle={key} aria-pressed="false">
+									{d.add}
+								</button>
+							</section>
+						);
+					}),
 				)
 			}
 		</div>
@@ -81,12 +146,19 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 							{item.layers.map((layer, index) => (
 								<li>
 									<label>
-										<input type="checkbox" id={`${item.id}-${layer.id}`} value={layer.id} />
-										<span class="letter" aria-hidden="true">{letter(index)}</span>
+										<input type="checkbox" id={`${item.id}-${layer.id}`} value={layer.id} data-extra={layer.extra ? '' : undefined} />
+										<span class="letter" aria-hidden="true">{layer.extra ? '+' : letter(index)}</span>
 										<span class="layer-name">{layer.name}</span>
-										<span class="layer-price">{price.format(layerPrices[item.id][layer.id])} €/m²</span>
+										<span class="layer-price">{perUnit(item.id, layer.id)}</span>
 										<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500L6.500 12L13 4.500" /></svg>
 									</label>
+									{layer.extra ? (
+										<span class="details details--none" aria-hidden="true" />
+									) : (
+										<button class="details" type="button" data-focus={layer.id} aria-label={`${d.details}: ${layer.name}`} aria-expanded="false">
+											i
+										</button>
+									)}
 								</li>
 							))}
 						</ul>
@@ -105,36 +177,62 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 				<p class="step-title" tabindex="-1" data-price-title>{t.price.title}</p>
 				<p class="step-hint" data-price-summary></p>
 
-				<fieldset class="mode">
-					<legend>{t.price.mode}</legend>
-					<label><input type="radio" name="mode" value="area" checked /><span>{t.price.area}</span></label>
-					<label><input type="radio" name="mode" value="size" /><span>{t.price.size}</span></label>
-				</fieldset>
+				<!-- Roof area, for everything priced per m² -->
+				<div data-area-block>
+					<fieldset class="mode">
+						<legend>{t.price.mode}</legend>
+						<label><input type="radio" name="mode" value="area" checked /><span>{t.price.area}</span></label>
+						<label><input type="radio" name="mode" value="size" /><span>{t.price.size}</span></label>
+					</fieldset>
 
-				<div class="inputs" data-mode="area">
-					<label class="field">
-						<span class="field__label">{t.price.areaLabel}</span>
-						<input class="input" name="area" type="text" inputmode="decimal" autocomplete="off" placeholder="120" aria-describedby={`${t.id}-error`} />
-					</label>
+					<div class="inputs" data-mode="area">
+						<label class="field">
+							<span class="field__label">{t.price.areaLabel}</span>
+							<input class="input" name="area" type="text" inputmode="decimal" autocomplete="off" placeholder="120" aria-describedby={`${t.id}-error`} />
+						</label>
+					</div>
+					<div class="inputs" data-mode="size" hidden>
+						<label class="field">
+							<span class="field__label">{t.price.lengthLabel}</span>
+							<input class="input" name="roofLength" type="text" inputmode="decimal" autocomplete="off" placeholder="12" aria-describedby={`${t.id}-error`} />
+						</label>
+						<label class="field">
+							<span class="field__label">{t.price.widthLabel}</span>
+							<input class="input" name="roofWidth" type="text" inputmode="decimal" autocomplete="off" placeholder="8" aria-describedby={`${t.id}-error`} />
+						</label>
+						<label class="field" data-slopes>
+							<span class="field__label">{t.price.slopesLabel}</span>
+							<select class="select" name="slopes">
+								<option value="1">1</option>
+								<option value="2" selected>2</option>
+								<option value="4">4</option>
+							</select>
+						</label>
+					</div>
 				</div>
-				<div class="inputs" data-mode="size" hidden>
-					<label class="field">
-						<span class="field__label">{t.price.lengthLabel}</span>
-						<input class="input" name="roofLength" type="text" inputmode="decimal" autocomplete="off" placeholder="12" aria-describedby={`${t.id}-error`} />
-					</label>
-					<label class="field">
-						<span class="field__label">{t.price.widthLabel}</span>
-						<input class="input" name="roofWidth" type="text" inputmode="decimal" autocomplete="off" placeholder="8" aria-describedby={`${t.id}-error`} />
-					</label>
-					<label class="field" data-slopes>
-						<span class="field__label">{t.price.slopesLabel}</span>
-						<select class="select" name="slopes">
-							<option value="1">1</option>
-							<option value="2" selected>2</option>
-							<option value="4">4</option>
-						</select>
-					</label>
-				</div>
+
+				<!-- Metres and pieces, one field for each chosen element -->
+				<fieldset class="quantities" data-qty-block>
+					<legend>{t.price.quantities}</legend>
+					{
+						counted.map(({ item, id, name, unit }) => (
+							<label class="field" data-qty={`${item}-${id}`} hidden>
+								<span class="field__label">
+									{name} ({t.units[unit]})
+								</span>
+								<input
+									class="input"
+									name={`qty-${item}-${id}`}
+									type="text"
+									inputmode="decimal"
+									autocomplete="off"
+									placeholder={unit === 'pc' ? '1' : '12'}
+									aria-describedby={`${t.id}-error`}
+								/>
+							</label>
+						))
+					}
+				</fieldset>
 				<p class="error" id={`${t.id}-error`} role="alert" data-size-error hidden>{t.price.invalid}</p>
 
 				<output class="result" data-result>
@@ -166,7 +264,7 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 </div>
 
 <script>
-	import { overview, stage as size, views } from '../../config/house-drawing.js';
+	import { modelUrl, overview, sign, views } from '../../config/house-model.js';
 	import { layerPrices } from '../../config/pricing.js';
 	import { contact } from '../../config/site.js';
 	import { estimate, isValidSize, parseNumber, roundArea } from '../../utils/roof-estimate.js';
@@ -174,13 +272,16 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 	const root = document.querySelector('[data-configurator]');
 	const one = (selector) => root.querySelector(selector);
 	const all = (selector) => [...root.querySelectorAll(selector)];
-	const { lang, items, mail, selectAll, clearAll } = JSON.parse(root.dataset.texts);
+	const { lang, items, mail, units, failed, selectAll, clearAll, add, remove } = JSON.parse(root.dataset.texts);
+	const FOCUS_DISTANCE = 6; // metres from the camera to the part on the card
 	const stage = one('[data-stage]');
-	const camera = one('[data-camera]');
+	const viewport = one('[data-viewport]');
+	const status = one('[data-status]');
 	const panel = one('.panel');
 	const reset = one('[data-reset]');
 	const form = one('[data-price]');
 	const wide = window.matchMedia('(min-width: 901px)');
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 	const locale = lang === 'de' ? 'de-DE' : 'hr-HR';
 	const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -188,75 +289,160 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 
 	let selected = null; // service id
 	let pricing = false; // step 3 is open
+	let preview = null; // service under the pointer in the list
+	let focused = null; // layer id of the open card
+	let house = null; // 3D scene once loaded
 
 	const panelOf = (id) => one(`[data-panel="${id}"]`);
 	const boxesOf = (id) => [...panelOf(id).querySelectorAll('input')];
+	/* "Select all" covers the layers of the house, not the extras such as removing the old roof. */
+	const layerBoxes = (id) => boxesOf(id).filter((box) => !('extra' in box.dataset));
 	const chosenLayers = () => {
+		/* A field can still report a change after the service was closed. */
+		if (!selected) return [];
 		const { layers } = items.find(({ id }) => id === selected);
 		const chosen = boxesOf(selected).filter((box) => box.checked).map((box) => box.value);
-		return layers.filter(({ id }) => chosen.includes(id));
+		return layers.filter(({ id }) => chosen.includes(id)).map((layer) => ({ ...layer, ...layerPrices[selected][layer.id] }));
 	};
+	const areaLayers = () => chosenLayers().filter(({ unit }) => unit === 'm2');
+	const countedLayers = () => chosenLayers().filter(({ unit }) => unit !== 'm2');
+	const rate = () => areaLayers().reduce((sum, { price }) => sum + price, 0);
 
-	const rate = () => chosenLayers().reduce((sum, { id }) => sum + layerPrices[selected][id], 0);
+	/* House -------------------------------------------------------------- */
 
-	/* Drawing ------------------------------------------------------------ */
-
-	/* The drawing covers the stage (slice), so on narrow screens its sides are cut. */
-	const render = () => {
-		const { clientWidth: width, clientHeight: height } = stage;
-		const unit = Math.max(width / size.width, height / size.height);
-		/* For the price the camera steps back to show the result on the whole house. */
-		const view = selected && !pricing ? views[selected] : overview;
-		/* On wide screens the panel covers the left part; use the middle of the rest. */
-		const covered = selected && wide.matches ? panel.offsetWidth : 0;
-		const zoom = Math.min(view.zoom, (width - covered) / unit / view.span);
-		const x = size.width / 2 + covered / 2 / unit - zoom * view.focus[0];
-		const y = size.height / 2 - zoom * view.focus[1];
-
-		camera.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+	/* Letters and numbers follow the house on screen. */
+	const placeLabels = () => {
+		if (!house) return;
 		for (const element of all('[data-point]')) {
-			const [pointX, pointY] = element.dataset.point.split(',').map(Number);
-			element.style.left = `${width / 2 + (x + zoom * pointX - size.width / 2) * unit}px`;
-			element.style.top = `${height / 2 + (y + zoom * pointY - size.height / 2) * unit}px`;
+			const { x, y, visible } = house.project(JSON.parse(element.dataset.point));
+			element.style.left = `${x}px`;
+			element.style.top = `${y}px`;
+			element.classList.toggle('behind', !visible);
 		}
 	};
 
-	const highlight = (id) => {
-		for (const part of all('[data-part]')) part.classList.toggle('active', part.dataset.part === id);
+	/* Camera for a card: towards the part from the direction of the service view, closer. */
+	const focusViews = new Map();
+	const focusView = (part, layer) => {
+		const key = `${part}-${layer}`;
+		if (!focusViews.has(key)) {
+			const { position, target } = views[part].view;
+			const point = views[part].markers[layer];
+			const direction = position.map((value, i) => value - target[i]);
+			const length = Math.hypot(...direction);
+			focusViews.set(key, { position: point.map((value, i) => value + (direction[i] / length) * FOCUS_DISTANCE), target: point });
+		}
+		return focusViews.get(key);
 	};
+
+	const openCard = () => (selected && focused && !pricing ? one(`[data-card="${selected}-${focused}"]`) : null);
+
+	const render = () => {
+		if (!house) return;
+		/* For the price the camera steps back to show the result on the whole house. */
+		const view = !selected || pricing ? overview : focused ? focusView(selected, focused) : views[selected].view;
+		/* On wide screens the panel covers the left part and the card the right; frame the house between. */
+		const covered = selected && wide.matches ? panel.offsetWidth : 0;
+		const card = openCard();
+		const right = card && wide.matches ? stage.offsetWidth - card.getBoundingClientRect().left + stage.getBoundingClientRect().left : 0;
+		house.setView(view, covered, Math.max(0, right));
+	};
+
+	const paint = () => {
+		if (!house) return;
+		/* Every checked box, also of other services: on the whole house all choices stay visible. */
+		const chosen = new Set();
+		for (const { id } of items) {
+			for (const box of boxesOf(id)) if (box.checked) chosen.add(`${id}-${box.value}`);
+		}
+		house.setState({ selected, preview, chosen, focus: openCard() ? `${selected}-${focused}` : null });
+	};
+
+	const highlight = (id) => {
+		preview = id;
+		paint();
+	};
+
+	/* Load the 3D house only when the configurator comes near the screen. */
+	const load = async () => {
+		try {
+			const { createHouseScene } = await import('./house-scene.js');
+			const style = getComputedStyle(root);
+			house = await createHouseScene({
+				container: viewport,
+				url: modelUrl,
+				sign,
+				accent: style.getPropertyValue('--color-accent').trim(),
+				background: style.getPropertyValue('--color-brand-black').trim(),
+				ground: style.getPropertyValue('--color-brand-graphite').trim(),
+				reducedMotion,
+				onPick,
+				onFrame: placeLabels,
+			});
+			status.hidden = true;
+			root.classList.add('ready');
+			paint();
+			render();
+		} catch (error) {
+			console.error(error);
+			status.textContent = failed;
+		}
+	};
+
+	new IntersectionObserver(
+		(entries, observer) => {
+			if (!entries.some((entry) => entry.isIntersecting)) return;
+			observer.disconnect();
+			load();
+		},
+		{ rootMargin: '600px 0px' },
+	).observe(stage);
 
 	/* Steps -------------------------------------------------------------- */
 
 	const update = () => {
 		root.classList.toggle('zoomed', Boolean(selected));
 		reset.hidden = !selected;
-		highlight(selected);
 		form.hidden = !pricing;
 		for (const element of all('[data-panel]')) element.hidden = pricing || element.dataset.panel !== selected;
 		for (const element of all('[data-labels]')) {
 			element.classList.toggle('visible', !pricing && element.dataset.labels === selected);
+			element.classList.toggle('focused', element.dataset.toggle === `${selected}-${focused}`);
+		}
+		const card = openCard();
+		for (const element of all('[data-card]')) element.hidden = element !== card;
+		for (const button of all('[data-focus]')) {
+			button.setAttribute('aria-expanded', button.closest('[data-panel]').dataset.panel === selected && button.dataset.focus === focused);
 		}
 		for (const element of all('[data-item]')) element.classList.toggle('active', element.dataset.item === selected);
 		for (const element of all('[aria-expanded]')) {
 			element.setAttribute('aria-expanded', element.dataset.select === selected);
 		}
+		paint();
 		render();
 	};
 
 	const showStage = () => {
 		const { top } = stage.getBoundingClientRect();
-		if (top < 0 || top > window.innerHeight / 2) stage.scrollIntoView({ block: 'start' });
+		if (top < 0 || top > window.innerHeight / 2) stage.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 	};
 
 	const select = (id) => {
 		selected = id;
 		pricing = false;
+		preview = null;
+		focused = null;
 		update();
 		if (id) showStage();
 	};
 
+	/* Back to the whole house starts over: every choice is cleared. */
 	const showHouse = () => {
 		const last = selected;
+		for (const { id } of items) {
+			for (const box of boxesOf(id)) box.checked = false;
+			updateLayers(id);
+		}
 		select(null);
 		one(`[aria-expanded][data-select="${last}"]`).focus({ preventScroll: true });
 	};
@@ -266,52 +452,118 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		button.addEventListener('click', () => (id === selected ? showHouse() : select(id)));
 		/* Preview on the whole house before choosing. */
 		for (const type of ['pointerenter', 'focus']) button.addEventListener(type, () => selected || highlight(id));
-		for (const type of ['pointerleave', 'blur']) button.addEventListener(type, () => highlight(selected));
+		for (const type of ['pointerleave', 'blur']) button.addEventListener(type, () => highlight(null));
 	}
 	reset.addEventListener('click', showHouse);
 	root.addEventListener('keydown', (event) => {
-		if (event.key === 'Escape' && selected) showHouse();
+		if (event.key !== 'Escape') return;
+		if (openCard()) closeCard();
+		else if (selected) showHouse();
 	});
+
+	/* Cards -------------------------------------------------------------- */
+
+	const showCard = (layer, { moveFocus = false } = {}) => {
+		focused = layer;
+		update();
+		const card = openCard();
+		if (!card) return;
+		if (!wide.matches) card.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+		if (moveFocus) card.querySelector('h4').focus({ preventScroll: true });
+	};
+
+	function closeCard() {
+		const last = focused;
+		focused = null;
+		update();
+		panelOf(selected)?.querySelector(`[data-focus="${last}"]`)?.focus({ preventScroll: true });
+	}
+
+	for (const button of all('[data-focus]')) {
+		button.addEventListener('click', () => (button.dataset.focus === focused ? closeCard() : showCard(button.dataset.focus, { moveFocus: true })));
+	}
+	for (const button of all('[data-card-close]')) button.addEventListener('click', closeCard);
+	for (const button of all('[data-card-toggle]')) {
+		button.addEventListener('click', () => {
+			const box = document.getElementById(button.dataset.cardToggle);
+			box.checked = !box.checked;
+			updateLayers(selected);
+		});
+	}
+	for (const button of all('[data-zoom-by]')) {
+		button.addEventListener('click', () => house?.zoom(Number(button.dataset.zoomBy)));
+	}
 
 	/* Layers ------------------------------------------------------------- */
 
 	const updateLayers = (id) => {
 		const boxes = boxesOf(id);
 		for (const box of boxes) {
-			for (const layer of all(`[data-part="${id}"] [data-layer="${box.value}"]`)) {
-				layer.classList.toggle('chosen', box.checked);
-			}
-			one(`[data-toggle="${box.id}"]`).classList.toggle('chosen', box.checked);
+			/* Extras have no letter on the house and no card. */
+			one(`[data-toggle="${box.id}"]`)?.classList.toggle('chosen', box.checked);
+			const toggle = one(`[data-card-toggle="${box.id}"]`);
+			if (!toggle) continue;
+			toggle.setAttribute('aria-pressed', box.checked);
+			toggle.textContent = box.checked ? remove : add;
 		}
-		panelOf(id).querySelector('[data-all]').textContent = boxes.every((box) => box.checked) ? clearAll : selectAll;
+		panelOf(id).querySelector('[data-all]').textContent = layerBoxes(id).every((box) => box.checked) ? clearAll : selectAll;
 		if (boxes.some((box) => box.checked)) panelOf(id).querySelector('[data-layers-error]').hidden = true;
+		paint();
+		if (pricing && id === selected) {
+			if (chosenLayers().length) preparePrice();
+			else {
+				pricing = false;
+				update();
+			}
+		}
+	};
+
+	/* A click on the house or its letter: open the service, check the part and show its card.
+	   It stays checked until the box or the card button unchecks it. */
+	function onPick({ part, layer }) {
+		const box = document.getElementById(`${part}-${layer}`);
+		if (!box) return;
+		if (part !== selected) select(part);
+		box.checked = true;
+		updateLayers(part);
+		showCard(layer);
+	}
+
+	const preparePrice = () => {
+		const layers = chosenLayers();
+		const needsArea = layers.some(({ unit }) => unit === 'm2');
+		one('[data-area-block]').hidden = !needsArea;
+		one('[data-slopes]').hidden = selected !== 'pitched';
+		const counted = countedLayers().map(({ id }) => `${selected}-${id}`);
+		for (const field of all('[data-qty]')) field.hidden = !counted.includes(field.dataset.qty);
+		one('[data-qty-block]').hidden = !counted.length;
+		one('[data-price-summary]').textContent = layers.map(({ name }) => name).join(', ');
+		updatePrice();
 	};
 
 	for (const { id } of items) {
 		const step = panelOf(id);
 		step.addEventListener('change', () => updateLayers(id));
 		step.querySelector('[data-all]').addEventListener('click', () => {
-			const boxes = boxesOf(id);
+			const boxes = layerBoxes(id);
 			const check = !boxes.every((box) => box.checked);
 			for (const box of boxes) box.checked = check;
 			updateLayers(id);
 		});
 		step.querySelector('[data-to-price]').addEventListener('click', () => {
-			const layers = chosenLayers();
-			step.querySelector('[data-layers-error]').hidden = layers.length > 0;
-			if (!layers.length) return;
+			step.querySelector('[data-layers-error]').hidden = chosenLayers().length > 0;
+			if (!chosenLayers().length) return;
 			pricing = true;
-			one('[data-slopes]').hidden = id !== 'pitched';
-			one('[data-price-summary]').textContent = layers.map(({ name }) => name).join(', ');
+			focused = null;
 			update();
-			updatePrice();
+			preparePrice();
 			showStage();
 			one('[data-price-title]').focus({ preventScroll: true });
 		});
 		updateLayers(id); // the browser may restore checkboxes after a reload
 	}
 	for (const marker of all('[data-toggle]')) {
-		marker.addEventListener('click', () => document.getElementById(marker.dataset.toggle).click());
+		marker.addEventListener('click', () => onPick({ part: marker.dataset.labels, layer: marker.dataset.toggle.slice(marker.dataset.labels.length + 1) }));
 	}
 	one('[data-back]').addEventListener('click', () => {
 		pricing = false;
@@ -322,14 +574,34 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 	/* Price -------------------------------------------------------------- */
 
 	const mode = () => form.elements.mode.value;
-	const fields = () => (mode() === 'area' ? ['area'] : ['roofLength', 'roofWidth']).map((name) => form.elements[name]);
+	const areaFields = () =>
+		areaLayers().length ? (mode() === 'area' ? ['area'] : ['roofLength', 'roofWidth']).map((name) => form.elements[name]) : [];
+	const quantityField = ({ id }) => form.elements[`qty-${selected}-${id}`];
+	const fields = () => [...areaFields(), ...countedLayers().map(quantityField)];
 	const isValid = (field) => isValidSize(parseNumber(field.value));
 
 	const readArea = () => {
-		if (!fields().every(isValid)) return null;
-		const product = fields().reduce((result, field) => result * parseNumber(field.value), 1);
+		if (!areaFields().every(isValid)) return null;
+		const product = areaFields().reduce((result, field) => result * parseNumber(field.value), 1);
 		const slopes = mode() === 'size' && selected === 'pitched' ? Number(form.elements.slopes.value) : 1;
 		return roundArea(product * slopes) || null;
+	};
+
+	/* One line per priced quantity; null while a number is missing. */
+	const lines = () => {
+		const result = [];
+		if (areaLayers().length) {
+			const area = readArea();
+			if (!area) return null;
+			result.push({ amount: area, unit: 'm2', price: rate(), total: estimate(area, rate()) });
+		}
+		for (const layer of countedLayers()) {
+			const field = quantityField(layer);
+			if (!isValid(field)) return null;
+			const amount = roundArea(parseNumber(field.value));
+			result.push({ amount, unit: layer.unit, price: layer.price, total: estimate(amount, layer.price), name: layer.name, id: layer.id });
+		}
+		return result;
 	};
 
 	/* Errors appear when leaving a field or sending, not while typing the first digit. */
@@ -340,12 +612,15 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		return invalid;
 	};
 
+	const format = ({ amount, unit, price }) => `${decimal.format(amount)} ${units[unit]} × ${decimal.format(price)} €/${units[unit]}`;
+
 	const updatePrice = () => {
+		if (!pricing) return;
 		for (const group of form.querySelectorAll('[data-mode]')) group.hidden = group.dataset.mode !== mode();
-		const area = readArea();
-		one('[data-total]').textContent = area ? euro.format(estimate(area, rate())) : '—';
-		one('[data-sum]').textContent = `${area ? `${decimal.format(area)} m² × ` : ''}${decimal.format(rate())} €/m²`;
-		if (area) showErrors(false);
+		const result = lines();
+		one('[data-total]').textContent = result ? euro.format(result.reduce((sum, { total }) => sum + total, 0)) : '—';
+		one('[data-sum]').textContent = result ? result.map(format).join('\n') : '';
+		if (result) showErrors(false);
 	};
 
 	form.addEventListener('input', updatePrice);
@@ -356,18 +631,22 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 	form.addEventListener('submit', (event) => {
 		event.preventDefault();
 		const [firstInvalid] = showErrors(true);
-		const area = readArea();
-		if (firstInvalid || !area) return (firstInvalid ?? fields()[0]).focus();
+		const result = lines();
+		if (firstInvalid || !result) return (firstInvalid ?? fields()[0]).focus();
 
 		const { title } = items.find(({ id }) => id === selected);
+		const area = result.find(({ unit }) => unit === 'm2');
+		const counted = Object.fromEntries(result.filter(({ id }) => id).map((line) => [line.id, line]));
 		const body = [
 			mail.greeting,
 			'',
 			title,
-			...chosenLayers().map(({ name }) => `- ${name}`),
+			...chosenLayers().map(({ id, name }) =>
+				counted[id] ? `- ${name}: ${decimal.format(counted[id].amount)} ${units[counted[id].unit]}` : `- ${name}`,
+			),
 			'',
-			`${mail.area}: ${decimal.format(area)} m²`,
-			`${mail.price}: ${euro.format(estimate(area, rate()))}`,
+			...(area ? [`${mail.area}: ${decimal.format(area.amount)} m²`] : []),
+			`${mail.price}: ${euro.format(result.reduce((sum, { total }) => sum + total, 0))}`,
 			'',
 			mail.closing,
 			'',
@@ -378,7 +657,6 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 
 	new ResizeObserver(render).observe(stage);
 	update();
-	root.classList.add('ready');
 </script>
 
 <style>
@@ -392,119 +670,50 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		display: none !important;
 	}
 
-	/* Drawing ------------------------------------------------------------ */
+	/* House -------------------------------------------------------------- */
+	/* The panel and the house share one cell, so a long price form makes the house taller. */
 	.explorer {
 		position: relative;
+		display: grid;
 		margin-top: var(--space-8);
 		overflow: hidden;
 	}
 
+	.stage,
+	.panel,
+	.cards {
+		grid-area: 1 / 1;
+	}
+
 	.stage {
 		position: relative;
-		height: 40rem;
+		min-height: 40rem;
 		scroll-margin-top: -4rem;
 		overflow: hidden;
 	}
 
-	.stage svg {
+	.viewport {
+		position: absolute;
+		inset: 0;
+		cursor: grab;
+	}
+
+	.viewport :global(canvas) {
+		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.camera {
-		transition: transform 900ms var(--camera-ease);
-	}
-
-	.stage :global(.house path),
-	.stage :global(.house rect) {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.5px;
-		vector-effect: non-scaling-stroke;
-	}
-
-	.stage :global(.house .strong),
-	.stage :global(.house .layer) {
-		stroke-width: 2.5px;
-	}
-
-	.stage :global(.house .thin) {
-		stroke-width: 1px;
-		opacity: 0.7;
-	}
-
-	.stage :global(.house .solid) {
-		fill: currentColor;
-		stroke: none;
-	}
-
-	.stage :global(.house .slab) {
-		fill: rgb(255 255 255 / 8%);
-	}
-
-	.stage :global(.house .gravel) {
-		stroke-width: 4px;
-		stroke-dasharray: 0 7;
-		stroke-linecap: round;
-	}
-
-	.stage :global(.house .base),
-	.stage :global(.house [data-part]),
-	.stage :global(.house [data-layer]) {
-		transition:
-			color var(--duration-slow) var(--ease-standard),
-			opacity var(--duration-slow) var(--ease-standard);
-	}
-
-	.stage :global(.house .base) {
-		color: var(--color-gray-500);
-	}
-
-	.stage :global(.house [data-part]) {
-		color: var(--color-white);
-	}
-
-	.stage :global(.house [data-part].active) {
-		color: var(--color-accent);
-	}
-
-	.zoomed .stage :global(.house .base),
-	.zoomed .stage :global(.house [data-part]:not(.active)) {
-		opacity: 0.35;
-	}
-
-	/* Not chosen yet: a faint outline of where the layer belongs. */
-	.zoomed .stage :global(.active [data-layer]) {
-		color: var(--color-white);
-		opacity: 0.22;
-	}
-
-	.zoomed .stage :global(.active [data-layer].chosen) {
-		animation: arrive 650ms var(--ease-standard);
-		color: var(--color-accent);
-		opacity: 1;
-	}
-
-	@keyframes arrive {
-		from {
-			opacity: 0;
-			transform: translate(var(--from));
-		}
-	}
-
-	.leaders {
-		opacity: 0;
-		transition: opacity var(--duration-normal) var(--ease-standard);
-	}
-
-	.leaders path {
-		stroke: var(--color-white);
-		stroke-width: 1px;
-		vector-effect: non-scaling-stroke;
-	}
-
-	.leaders circle {
-		fill: var(--color-white);
+	.status {
+		position: absolute;
+		inset: 50% 0 auto;
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		max-width: none;
+		padding-inline: var(--space-6);
+		text-align: center;
+		translate: 0 -50%;
 	}
 
 	.spot,
@@ -557,6 +766,11 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		background: var(--color-accent);
 	}
 
+	.marker.focused {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
+	}
+
 	/* Larger touch area than the visible square. */
 	.marker::after {
 		content: '';
@@ -564,15 +778,16 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		inset: -0.5rem;
 	}
 
-	/* Labels wait for the camera to arrive. */
-	.leaders.visible,
-	.marker.visible {
+	/* Letters wait for the camera to arrive. */
+	.ready .marker.visible {
 		opacity: 1;
+		pointer-events: auto;
 		transition-delay: 750ms, 0s;
 	}
 
-	.marker.visible {
-		pointer-events: auto;
+	.spot.behind,
+	.marker.behind {
+		visibility: hidden;
 	}
 
 	.reset {
@@ -583,13 +798,208 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		background: var(--color-brand-black);
 	}
 
+	/* Zoom --------------------------------------------------------------- */
+	.zoom {
+		position: absolute;
+		right: 0;
+		bottom: var(--space-4);
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-normal) var(--ease-standard);
+	}
+
+	.ready .zoom {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.zoom button {
+		display: grid;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: var(--border-width) solid var(--color-gray-500);
+		background: var(--color-brand-black);
+		color: var(--color-white);
+		cursor: pointer;
+		place-items: center;
+		transition:
+			border-color var(--duration-fast) var(--ease-standard),
+			color var(--duration-fast) var(--ease-standard);
+	}
+
+	.zoom button:hover {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+	}
+
+	.zoom svg,
+	.card-close svg {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.zoom path,
+	.card-close path {
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 1.5;
+	}
+
+	.zoom-hint {
+		margin-right: var(--space-2);
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+	}
+
+	/* The wheel needs a mouse; fingers pinch. */
+	@media (hover: none) {
+		.zoom-hint {
+			display: none;
+		}
+	}
+
+	/* Card ----------------------------------------------------------------- */
+	.cards {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-self: stretch;
+		justify-self: end;
+		flex-direction: column;
+		/* Clear of the "whole house" button above and the zoom buttons below. */
+		padding-block: 4.5rem 4.5rem;
+		pointer-events: none;
+	}
+
+	.card {
+		width: 22rem;
+		min-height: 0;
+		max-height: 100%;
+		overflow-y: auto;
+		padding: var(--space-5);
+		border-top: 2px solid var(--color-accent);
+		background: var(--color-brand-graphite);
+		overscroll-behavior: contain;
+		pointer-events: auto;
+	}
+
+	.card-head {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+
+	.card-head > div {
+		min-width: 0;
+		flex: 1;
+	}
+
+	.card .letter {
+		margin-top: 0.2rem;
+		background: var(--color-accent);
+	}
+
+	.card h4 {
+		font-size: var(--text-xl);
+		line-height: 1.15;
+		outline: none;
+	}
+
+	.card-close {
+		display: grid;
+		width: 2.75rem;
+		height: 2.75rem;
+		flex: none;
+		margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-white);
+		cursor: pointer;
+		place-items: center;
+	}
+
+	.card-close:hover {
+		color: var(--color-accent);
+	}
+
+	.card-label {
+		margin-top: var(--space-4);
+		margin-bottom: var(--space-1);
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+	}
+
+	.card-head .card-label {
+		margin-top: 0;
+	}
+
+	.card p {
+		max-width: none;
+		font-size: var(--text-sm);
+	}
+
+	.card-materials li {
+		display: grid;
+		padding-block: var(--space-2);
+		border-bottom: var(--border-width) solid var(--color-border);
+		font-size: var(--text-sm);
+	}
+
+	.card-materials span {
+		color: var(--color-text-muted);
+	}
+
+	.card-specs {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+	}
+
+	.card-specs div {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr;
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
+	.card-specs dt {
+		color: var(--color-text-muted);
+	}
+
+	.card-specs dd {
+		margin: 0;
+	}
+
+	p.card-note {
+		margin-block: var(--space-3) var(--space-4);
+		color: var(--color-text-muted);
+		font-size: var(--text-xs);
+	}
+
+	.card [aria-pressed='true'] {
+		background: transparent;
+		color: var(--color-accent);
+		box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+	}
+
 	/* Panel -------------------------------------------------------------- */
 	.panel {
-		position: absolute;
-		inset: 0 auto 0 0;
+		position: relative;
 		display: grid;
 		width: 24rem;
 		align-items: center;
+		justify-self: start;
 		/* Room for focus rings inside the clipped area. */
 		padding-inline: 4px var(--space-8);
 		border-right: var(--border-width) solid var(--color-border);
@@ -610,6 +1020,7 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		min-width: 0;
 		margin: 0;
 		padding: 0;
+		padding-block: var(--space-4);
 		border: 0;
 	}
 
@@ -637,18 +1048,67 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		margin-block: var(--space-5) var(--space-6);
 	}
 
+	.layers li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		border-top: var(--border-width) solid var(--color-border);
+	}
+
+	.layers li:last-child {
+		border-bottom: var(--border-width) solid var(--color-border);
+	}
+
 	.layers label {
 		position: relative;
 		display: flex;
+		min-width: 0;
+		flex: 1;
 		align-items: center;
-		gap: var(--space-4);
-		padding-block: var(--space-3);
-		border-top: var(--border-width) solid var(--color-border);
+		gap: var(--space-3);
+		padding-block: var(--space-2);
 		cursor: pointer;
 	}
 
-	.layers li:last-child label {
-		border-bottom: var(--border-width) solid var(--color-border);
+	.layer-name {
+		min-width: 0;
+	}
+
+	/* Opens the card of the layer. */
+	.details {
+		display: grid;
+		width: 1.75rem;
+		height: 1.75rem;
+		flex: none;
+		padding: 0;
+		border: var(--border-width) solid var(--color-gray-500);
+		border-radius: 50%;
+		background: none;
+		color: var(--color-white);
+		cursor: pointer;
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		place-items: center;
+		transition:
+			border-color var(--duration-fast) var(--ease-standard),
+			color var(--duration-fast) var(--ease-standard);
+	}
+
+	.details:hover,
+	.details[aria-expanded='true'] {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+	}
+
+	/* Larger touch area than the visible circle. */
+	.details {
+		position: relative;
+	}
+
+	.details::after {
+		content: '';
+		position: absolute;
+		inset: -0.5rem;
 	}
 
 	.layers input,
@@ -662,6 +1122,10 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 	.mode label:has(:focus-visible) {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 1px;
+	}
+
+	.details--none {
+		visibility: hidden;
 	}
 
 	.letter {
@@ -737,7 +1201,8 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		border: 0;
 	}
 
-	.mode legend {
+	.mode legend,
+	.quantities legend {
 		margin-bottom: var(--space-2);
 		font-size: var(--text-sm);
 		font-weight: var(--font-weight-semibold);
@@ -776,6 +1241,20 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		flex: 1;
 	}
 
+	.quantities {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		margin: var(--space-5) 0 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.quantities legend {
+		float: left;
+		grid-column: 1 / -1;
+	}
+
 	/* 16px keeps iOS from zooming into the field. */
 	.input,
 	.select {
@@ -810,6 +1289,7 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 		font-family: var(--font-mono);
 		font-size: var(--text-sm);
 		text-align: right;
+		white-space: pre-line;
 	}
 
 	.note {
@@ -884,29 +1364,47 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 
 	@media (max-width: 900px) {
 		.explorer {
-			display: grid;
 			overflow: visible;
 		}
 
 		.stage {
-			height: auto;
+			min-height: 0;
 			aspect-ratio: 880 / 640;
 			margin-inline: calc(-1 * var(--container-gutter));
 		}
 
-		/* Next to the title of the step, clear of the labels in the drawing. */
+		/* Next to the title of the step, clear of the letters on the house. */
 		.reset {
 			position: relative;
 			top: var(--space-6);
-			grid-area: 2 / 1;
+			grid-area: 3 / 1;
 			align-self: start;
 			justify-self: end;
+		}
+
+		/* Under the house, above the list of layers. */
+		.cards {
+			grid-area: 2 / 1;
+			justify-self: stretch;
+			padding: 0;
+		}
+
+		.card {
+			width: auto;
+			max-height: none;
+			margin-top: var(--space-4);
+			scroll-margin-block: var(--space-24) var(--space-4);
+		}
+
+		.zoom {
+			right: var(--container-gutter);
+			bottom: var(--space-3);
 		}
 
 		.panel {
 			position: static;
 			width: auto;
-			grid-area: 2 / 1;
+			grid-area: 3 / 1;
 			padding: var(--space-6) 0 0;
 			border: 0;
 			translate: none;
@@ -940,11 +1438,14 @@ const texts = { lang, items: t.items, mail: t.mail, selectAll: t.selectAll, clea
 			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-6);
 		}
+
+		.quantities {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.leaders.visible,
-		.marker.visible {
+		.ready .marker.visible {
 			transition-delay: 0s;
 		}
 	}
