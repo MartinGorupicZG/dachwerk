@@ -9,8 +9,7 @@ import { projectsContent } from '../../i18n/projects.js';
 const alternates = { hr: routes.hr.projects, de: routes.de.projects };
 ---
 
-<!-- noindex: preview until the new site replaces the coming soon page. -->
-<Layout lang="de" {...projectsContent.de.meta} alternates={alternates} noindex>
+<Layout lang="de" {...projectsContent.de.meta} alternates={alternates}>
 	<Header lang="de" alternates={alternates} />
 	<main id="main">
 		<Projects lang="de" />

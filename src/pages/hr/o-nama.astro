@@ -6,9 +6,8 @@ import About from '../../components/sections/About.astro';
 import { aboutContent } from '../../i18n/about.js';
 ---
 
-<!-- noindex: preview until the new site replaces the coming soon page.
-     No German version, so the language switch leads to the German home page. -->
-<Layout lang="hr" {...aboutContent.meta} noindex>
+<!-- No German version, so the language switch leads to the German home page. -->
+<Layout lang="hr" {...aboutContent.meta}>
 	<Header lang="hr" />
 	<main id="main">
 		<About />

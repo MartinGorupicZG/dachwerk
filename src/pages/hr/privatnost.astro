@@ -8,8 +8,7 @@ import { legalAlternates, legalContent } from '../../i18n/legal.js';
 const alternates = legalAlternates('privacy');
 ---
 
-<!-- noindex: preview until the new site replaces the coming soon page. -->
-<Layout lang="hr" {...legalContent.hr.privacy.meta} alternates={alternates} noindex>
+<Layout lang="hr" {...legalContent.hr.privacy.meta} alternates={alternates}>
 	<Header lang="hr" alternates={alternates} />
 	<main id="main">
 		<LegalPage lang="hr" page="privacy" />

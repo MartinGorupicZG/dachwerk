@@ -4,4 +4,7 @@ RewriteCond %{HTTPS} off [OR]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^(.*)$ https://dachwerk.hr/$1 [L,R=301]
 
+# The home page is the Croatian site
+RewriteRule ^$ https://dachwerk.hr/hr/ [L,R=301]
+
 ErrorDocument 404 /404.html

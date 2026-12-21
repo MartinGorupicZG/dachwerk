@@ -9,8 +9,7 @@ import { servicePages } from '../../i18n/service-pages.js';
 const alternates = { hr: routes.hr.flat, de: routes.de.flat };
 ---
 
-<!-- noindex: preview until the new site replaces the coming soon page. -->
-<Layout lang="hr" {...servicePages.hr.flat.meta} alternates={alternates} noindex>
+<Layout lang="hr" {...servicePages.hr.flat.meta} alternates={alternates}>
 	<Header lang="hr" alternates={alternates} />
 	<main id="main">
 		<ServicePage lang="hr" id="flat" />
