@@ -38,7 +38,6 @@ export const views = {
 			membrane: [13.2, -1.6, 3.36],
 			insulation: [12.9, -3.25, 3.35],
 			vapour: [12.6, -3.55, 3.23],
-			structure: [12.3, -4.0, 3.1],
 			outlet: [12.4, 0.6, 3.42],
 		},
 	},

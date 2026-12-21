@@ -96,7 +96,7 @@ const createSign = async (sign, { background, ground, renderer }) => {
 	return group;
 };
 
-export async function createHouseScene({ container, url, sign, accent, background, ground, reducedMotion, onPick, onFrame }) {
+export async function createHouseScene({ container, url, sign, accent, background, ground, reducedMotion, services = {}, onPick, onFrame }) {
 	const renderer = new WebGLRenderer({ antialias: true });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
@@ -148,7 +148,9 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 		object.castShadow = true;
 		object.receiveShadow = true;
 		object.material = object.material.clone();
-		const { part = 'context', layer = null } = object.userData;
+		/* A layer that is not offered (such as the flat roof's slab) is plain house. */
+		const { layer = null } = object.userData;
+		const part = services[object.userData.part]?.includes(layer) ? object.userData.part : 'context';
 		/* The model is shown in calm greys, lighter or darker as in Blender, so yellow
 		   alone tells what is chosen. */
 		const srgb = {};

@@ -56,18 +56,6 @@ export const layerDetails = {
 					['Spojevi', 'zavareni ili zalijepljeni, bez prekida'],
 				],
 			},
-			structure: {
-				use: 'Nosi cijeli krov. Na nju se slažu svi slojevi, a mi je pripremamo i dajemo joj pad.',
-				materials: [
-					['Armiranobetonska ploča', 'najčešće kod kuća i zgrada'],
-					['Trapezni lim', 'kod hala i laganih krovova'],
-					['Drvena oplata', 'kod drvenih konstrukcija'],
-				],
-				specs: [
-					['Pad', 'beton za pad ili izolacija u padu, najmanje 2 %'],
-					['Priprema', 'čišćenje i bitumenski predpremaz'],
-				],
-			},
 			outlet: {
 				use: 'Odvodi vodu s ravnog krova. Uz njega ide sigurnosni preljev, ako se slivnik začepi.',
 				materials: [
@@ -293,18 +281,6 @@ export const layerDetails = {
 				specs: [
 					['sd-Wert', 'über 100 m'],
 					['Stöße', 'verschweißt oder verklebt, ohne Unterbrechung'],
-				],
-			},
-			structure: {
-				use: 'Trägt das ganze Dach. Darauf liegen alle Schichten; wir bereiten sie vor und geben ihr das Gefälle.',
-				materials: [
-					['Stahlbetondecke', 'bei Häusern und Gebäuden am häufigsten'],
-					['Trapezblech', 'bei Hallen und leichten Dächern'],
-					['Holzschalung', 'bei Holzkonstruktionen'],
-				],
-				specs: [
-					['Gefälle', 'Gefällebeton oder Gefälledämmung, mindestens 2 %'],
-					['Vorbereitung', 'Reinigung und Bitumenvoranstrich'],
 				],
 			},
 			outlet: {

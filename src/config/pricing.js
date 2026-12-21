@@ -1,7 +1,7 @@
 /* Roof configurator prices: EUR without VAT, work and material together, Croatian market.
    Derived 21. 12. 2026 from DACHWERK_Cijene_krovova_HR_DE_2026.pdf (Bilten IX/2026 Zagreb,
-   CijeneRadova.hr, Izolacije Marinac, RadiZaradi, Radovi.hr). Two values have no source there
-   and are estimates: flat.structure and metalwork.snowguard.
+   CijeneRadova.hr, Izolacije Marinac, RadiZaradi, Radovi.hr). metalwork.snowguard has no source
+   there and is an estimate. The flat roof's load-bearing slab is not offered (not DACHWERK's work).
    unit  m2  per m² of roof area (the customer enters the area once)
          m   per metre (the customer enters the length of each element)
          pc  per piece
@@ -11,7 +11,6 @@ export const layerPrices = {
 		membrane: { price: 33, unit: 'm2' }, // PVC/TPO, dobava i postava 30–35 (Marinac)
 		insulation: { price: 40, unit: 'm2' }, // EPS u padu; paket EPS + FPO ~95 umanjen za ostale slojeve (Gradnja.pro)
 		vapour: { price: 15, unit: 'm2' }, // parna brana (Marinac)
-		structure: { price: 8, unit: 'm2' }, // priprema podloge i predpremaz – procjena
 		outlet: { price: 90, unit: 'pc' }, // slivnik s obradom spoja; DE 168,54 × omjer HR/DE
 	},
 	pitched: {

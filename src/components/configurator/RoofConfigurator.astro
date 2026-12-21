@@ -376,6 +376,7 @@ const texts = {
 				background: style.getPropertyValue('--color-brand-black').trim(),
 				ground: style.getPropertyValue('--color-brand-graphite').trim(),
 				reducedMotion,
+				services: Object.fromEntries(items.map(({ id, layers }) => [id, layers.map((layer) => layer.id)])),
 				onPick,
 				onFrame: placeLabels,
 			});
