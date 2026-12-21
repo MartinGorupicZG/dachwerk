@@ -37,6 +37,7 @@ const ogImage = new URL('/dachwerk-og-image-1200x630.jpg', Astro.site);
 
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="DACHWERK" />
+		<meta property="og:locale" content={lang === 'de' ? 'de_DE' : 'hr_HR'} />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />

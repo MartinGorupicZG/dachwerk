@@ -1,12 +1,15 @@
 ---
 import { company, contact, routes } from '../../config/site.js';
-import { contactContent } from '../../i18n/contact.js';
 
 /* Company facts for search engines (schema.org), on the home pages only. Everything comes
    from site.js; nothing is added that the site does not state, such as hours or ratings. */
 const { lang = 'hr' } = Astro.props;
 const [postalCode, ...locality] = company.city.split(' ');
 const site = Astro.site;
+const countries = {
+	hr: { HR: 'Hrvatska', DE: 'Njemačka', AT: 'Austrija' },
+	de: { HR: 'Kroatien', DE: 'Deutschland', AT: 'Österreich' },
+};
 
 const data = {
 	'@context': 'https://schema.org',
@@ -28,7 +31,8 @@ const data = {
 		addressCountry: 'HR',
 	},
 	knowsLanguage: ['hr', 'de'],
-	areaServed: { '@type': 'Country', name: contactContent[lang].company.country },
+	/* The user works in Croatia, Germany and Austria (confirmed 21. 12. 2026). */
+	areaServed: ['HR', 'DE', 'AT'].map((code) => ({ '@type': 'Country', name: countries[lang][code] })),
 };
 ---
 
