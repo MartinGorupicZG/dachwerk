@@ -209,19 +209,28 @@ $body = implode("\r\n", [
 	preg_replace('/\r\n|\r|\n/', "\r\n", $message),
 ]);
 
-$boundary = 'dachwerk-' . bin2hex(random_bytes(16));
-$mail = "--$boundary\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($body));
-foreach ($photos as $i => $photo) {
-	$file = 'krov-' . ($i + 1) . '.' . PHOTO_TYPES[$photo['type']];
-	$mail .= "--$boundary\r\nContent-Type: {$photo['type']}; name=\"$file\"\r\nContent-Disposition: attachment; filename=\"$file\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($photo['data']));
-}
-$mail .= "--$boundary--\r\n";
-
+/* Readable text (quoted-printable, not base64) and no multipart without photos: spam filters
+   score a base64-only text body and an empty multipart as suspicious. */
+$text = quoted_printable_encode($body);
 $headers = [
 	'From' => 'DACHWERK web <' . RECIPIENT . '>',
 	'MIME-Version' => '1.0',
-	'Content-Type' => "multipart/mixed; boundary=\"$boundary\"",
 ];
+if ($photos === []) {
+	$headers['Content-Type'] = 'text/plain; charset=utf-8';
+	$headers['Content-Transfer-Encoding'] = 'quoted-printable';
+	$mail = $text . "\r\n";
+} else {
+	$boundary = 'dachwerk-' . bin2hex(random_bytes(16));
+	$headers['Content-Type'] = "multipart/mixed; boundary=\"$boundary\"";
+	$mail = "--$boundary\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n" . $text . "\r\n";
+	foreach ($photos as $i => $photo) {
+		$file = 'krov-' . ($i + 1) . '.' . PHOTO_TYPES[$photo['type']];
+		$mail .= "--$boundary\r\nContent-Type: {$photo['type']}; name=\"$file\"\r\nContent-Disposition: attachment; filename=\"$file\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($photo['data']));
+	}
+	$mail .= "--$boundary--\r\n";
+}
+
 if ($email !== '') {
 	$headers['Reply-To'] = $email;
 }
