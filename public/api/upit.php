@@ -1,8 +1,10 @@
 <?php
 /* Receives the inquiry form (src/components/sections/InquiryForm.astro) and sends it
    to the office mailbox. Answers {"ok":true} or {"ok":false,"error":"..."}; without
-   JavaScript it redirects back to the contact page. Contains no passwords: the mail
-   leaves through the hosting's own mail(). */
+   JavaScript it redirects back to the contact page. Contains no passwords: the mail goes
+   through Hostinger's SMTP with the mailbox password from a file outside public_html
+   (see smtpPassword), so it is signed (DKIM) and not marked as spam. Without that file,
+   or if SMTP fails, it falls back to the hosting's own mail(). */
 
 declare(strict_types=1);
 
@@ -53,6 +55,63 @@ function text(string $name, int $max): string
 	}
 	$value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', '', $value) ?? '';
 	return mb_substr(trim($value), 0, $max, 'UTF-8');
+}
+
+/* The mailbox password lives only on the server, never in the repository (it is public):
+   domains/dachwerk.hr/upit-config.php, next to public_html, returning ['password' => '...']. */
+function smtpPassword(): ?string
+{
+	$file = dirname(__DIR__, 2) . '/upit-config.php';
+	if (!is_file($file)) {
+		return null;
+	}
+	$config = include $file;
+	$password = is_array($config) ? ($config['password'] ?? null) : null;
+	return is_string($password) && $password !== '' ? $password : null;
+}
+
+/* Minimal SMTP over TLS with AUTH LOGIN; true once the server has accepted the message. */
+function smtpSend(string $password, string $subject, string $body, array $headers): bool
+{
+	$socket = @stream_socket_client('ssl://smtp.hostinger.com:465', $errno, $error, 15);
+	if (!$socket) {
+		return false;
+	}
+	stream_set_timeout($socket, 20);
+	$read = function () use ($socket): int {
+		$code = 0;
+		while (($reply = fgets($socket, 1024)) !== false) {
+			$code = (int) substr($reply, 0, 3);
+			if (strlen($reply) < 4 || $reply[3] !== '-') {
+				break;
+			}
+		}
+		return $code;
+	};
+	$say = function (string $command, int $expect) use ($socket, $read): bool {
+		fwrite($socket, $command . "\r\n");
+		return $read() === $expect;
+	};
+
+	$sent = $read() === 220
+		&& $say('EHLO dachwerk.hr', 250)
+		&& $say('AUTH LOGIN', 334)
+		&& $say(base64_encode(RECIPIENT), 334)
+		&& $say(base64_encode($password), 235)
+		&& $say('MAIL FROM:<' . RECIPIENT . '>', 250)
+		&& $say('RCPT TO:<' . RECIPIENT . '>', 250)
+		&& $say('DATA', 354);
+	if ($sent) {
+		$lines = ['To: ' . RECIPIENT, 'Subject: ' . $subject, 'Date: ' . date('r'), 'Message-ID: <' . bin2hex(random_bytes(12)) . '@dachwerk.hr>'];
+		foreach ($headers as $name => $value) {
+			$lines[] = "$name: $value";
+		}
+		$data = preg_replace('/^\./m', '..', implode("\r\n", $lines) . "\r\n\r\n" . $body) ?? '';
+		$sent = $say($data . "\r\n.", 250);
+	}
+	fwrite($socket, "QUIT\r\n");
+	fclose($socket);
+	return $sent;
 }
 
 /* Counts recent inquiries per visitor; only a hash of the address is kept. */
@@ -163,7 +222,9 @@ if ($email !== '') {
 /* Short enough to stay one encoded word (75 characters at most). */
 $subject = '=?UTF-8?B?' . base64_encode(mb_strcut("Upit s weba: $place", 0, 42, 'UTF-8')) . '?=';
 
-if (!mail(RECIPIENT, $subject, $mail, $headers, '-f' . RECIPIENT)) {
+$password = smtpPassword();
+$sent = $password !== null && smtpSend($password, $subject, $mail, $headers);
+if (!$sent && !mail(RECIPIENT, $subject, $mail, $headers, '-f' . RECIPIENT)) {
 	fail(500, 'mail');
 }
 finish(200, ['ok' => true]);
