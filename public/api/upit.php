@@ -57,21 +57,26 @@ function text(string $name, int $max): string
 	return mb_substr(trim($value), 0, $max, 'UTF-8');
 }
 
-/* The mailbox password lives only on the server, never in the repository (it is public):
-   domains/dachwerk.hr/upit-config.php, next to public_html, returning ['password' => '...']. */
-function smtpPassword(): ?string
+/* The mailbox login lives only on the server, never in the repository (it is public):
+   domains/dachwerk.hr/upit-config.php, next to public_html, returning
+   ['user' => 'office@dachwerk.hr', 'password' => '...']. info@ is only an alias of office@,
+   so the form logs in as the real mailbox; without 'user' it tries RECIPIENT. */
+function smtpLogin(): ?array
 {
 	$file = dirname(__DIR__, 2) . '/upit-config.php';
 	if (!is_file($file)) {
 		return null;
 	}
 	$config = include $file;
-	$password = is_array($config) ? ($config['password'] ?? null) : null;
-	return is_string($password) && $password !== '' ? $password : null;
+	if (!is_array($config) || !is_string($config['password'] ?? null) || $config['password'] === '') {
+		return null;
+	}
+	$user = is_string($config['user'] ?? null) && $config['user'] !== '' ? $config['user'] : RECIPIENT;
+	return ['user' => $user, 'password' => $config['password']];
 }
 
 /* Minimal SMTP over TLS with AUTH LOGIN; true once the server has accepted the message. */
-function smtpSend(string $password, string $subject, string $body, array $headers): bool
+function smtpSend(string $user, string $password, string $subject, string $body, array $headers): bool
 {
 	$socket = @stream_socket_client('ssl://smtp.hostinger.com:465', $errno, $error, 15);
 	if (!$socket) {
@@ -96,13 +101,15 @@ function smtpSend(string $password, string $subject, string $body, array $header
 	$sent = $read() === 220
 		&& $say('EHLO dachwerk.hr', 250)
 		&& $say('AUTH LOGIN', 334)
-		&& $say(base64_encode(RECIPIENT), 334)
+		&& $say(base64_encode($user), 334)
 		&& $say(base64_encode($password), 235)
-		&& $say('MAIL FROM:<' . RECIPIENT . '>', 250)
+		&& $say('MAIL FROM:<' . $user . '>', 250)
 		&& $say('RCPT TO:<' . RECIPIENT . '>', 250)
 		&& $say('DATA', 354);
 	if ($sent) {
 		$lines = ['To: ' . RECIPIENT, 'Subject: ' . $subject, 'Date: ' . date('r'), 'Message-ID: <' . bin2hex(random_bytes(12)) . '@dachwerk.hr>'];
+		/* The sender must be the mailbox that logged in, or the server rejects or flags it. */
+		$headers['From'] = 'DACHWERK web <' . $user . '>';
 		foreach ($headers as $name => $value) {
 			$lines[] = "$name: $value";
 		}
@@ -222,8 +229,8 @@ if ($email !== '') {
 /* Short enough to stay one encoded word (75 characters at most). */
 $subject = '=?UTF-8?B?' . base64_encode(mb_strcut("Upit s weba: $place", 0, 42, 'UTF-8')) . '?=';
 
-$password = smtpPassword();
-$sent = $password !== null && smtpSend($password, $subject, $mail, $headers);
+$login = smtpLogin();
+$sent = $login !== null && smtpSend($login['user'], $login['password'], $subject, $mail, $headers);
 if (!$sent && !mail(RECIPIENT, $subject, $mail, $headers, '-f' . RECIPIENT)) {
 	fail(500, 'mail');
 }
