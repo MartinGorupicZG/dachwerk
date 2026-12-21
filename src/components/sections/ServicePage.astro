@@ -122,6 +122,16 @@ const inquiry = `${routes[lang].contact}#upit`;
 	</div>
 </section>
 
+<!-- The same questions for search engines and AI answers. -->
+<script
+	type="application/ld+json"
+	set:html={JSON.stringify({
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: t.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+	})}
+/>
+
 <ContactBand lang={lang} />
 
 <style>

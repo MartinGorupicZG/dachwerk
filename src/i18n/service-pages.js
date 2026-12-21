@@ -9,8 +9,8 @@ export const servicePages = {
 	hr: {
 		flat: {
 			meta: {
-				title: 'Ravni krovovi i hidroizolacija – DACHWERK',
-				description: 'Hidroizolacija ravnih krovova: bitumenske, PVC i TPO/FPO membrane te pjenasto staklo u vrućem bitumenu. Usporedba, prednosti i česta pitanja.',
+				title: 'Hidroizolacija ravnog krova – Zagreb i Hrvatska | DACHWERK',
+				description: 'Hidroizolacija i obnova ravnih krovova i terasa u Zagrebu i cijeloj Hrvatskoj: bitumenske, PVC i TPO/FPO membrane te pjenasto staklo. Pregled i ponuda.',
 			},
 			title: 'Ravni krov',
 			lead: 'Izvodimo i obnavljamo ravne krovove, od parne brane do završnog sloja i opšava.',
@@ -59,8 +59,8 @@ export const servicePages = {
 		},
 		pitched: {
 			meta: {
-				title: 'Kosi krovovi, crijep, šindra i falcani lim – DACHWERK',
-				description: 'Novi pokrovi i obnova kosih krovova: crijep, šindra i falcani lim. Usporedba pokrova, prednosti, kratka povijest i česta pitanja.',
+				title: 'Prekrivanje i izmjena krova – crijep, šindra, lim | DACHWERK',
+				description: 'Prekrivanje, izmjena i izrada kosih krovova u Zagrebu i cijeloj Hrvatskoj: krovna konstrukcija, crijep, šindra i falcani lim. Izračunaj okvirnu cijenu.',
 			},
 			title: 'Kosi krov',
 			lead: 'Izrađujemo, pokrivamo i obnavljamo kose krovove, od drvene konstrukcije do pokrova i limenih opšava.',
@@ -105,13 +105,14 @@ export const servicePages = {
 				{ q: 'Može li se crijep zamijeniti limom?', a: 'Često može, a lim je znatno lakši od crijepa. Treba prilagoditi podlogu, prozračivanje i opšave, što provjeravamo na pregledu.' },
 				{ q: 'Mora li se mijenjati cijeli krov ako propušta?', a: 'Ne mora. Uzrok je često na opšavu, u uvali ili na nekoliko crijepova, pa je dovoljan popravak.' },
 				{ q: 'Je li limeni krov bučan na kiši?', a: 'Na punoj oplati i s izolacijom zvuk je puno tiši nego na limu bez podloge. Razdjelni sloj ga dodatno prigušuje.' },
+				{ q: 'Koliko košta prekrivanje krova?', a: 'Ovisi o površini, pokrovu i stanju krovne konstrukcije. Okvirnu cijenu po m² izračunaj u našem kalkulatoru, a točnu ponudu dobivaš nakon pregleda.' },
 				{ q: 'Kada je vrijeme za obnovu?', a: 'Kad ima puno napuklih crijepova, vlage u potkrovlju, istrošene folije ili dotrajalih letvi. Pregled pokazuje je li dovoljan popravak.' },
 			],
 		},
 		metalwork: {
 			meta: {
-				title: 'Krovna limarija, opšavi i oluci – DACHWERK',
-				description: 'Opšavi, oluci i falcani lim od aluminija, čelika, cink-titana i bakra. Usporedba limova, prednosti, kratka povijest i česta pitanja.',
+				title: 'Limarski radovi – oluci, opšavi i falcani lim | DACHWERK',
+				description: 'Krovna limarija u Zagrebu i cijeloj Hrvatskoj: oluci, opšavi dimnjaka i zidova, okapnice i falcani lim od aluminija, čelika, cink-titana i bakra.',
 			},
 			title: 'Limarija',
 			lead: 'Izvodimo opšave, oluke i krovne detalje od lima na ravnim i kosim krovovima.',
@@ -161,8 +162,8 @@ export const servicePages = {
 		},
 		repairs: {
 			meta: {
-				title: 'Popravak i sanacija krova – DACHWERK',
-				description: 'Krov propušta ili je dotrajao? Popravci i sanacije ravnih i kosih krovova te limarije. Znakovi oštećenja, popravak ili obnova i česta pitanja.',
+				title: 'Popravak krova koji prokišnjava – sanacije | DACHWERK',
+				description: 'Krov prokišnjava ili je dotrajao? Popravak i sanacija ravnih i kosih krovova te limarije u Zagrebu i cijeloj Hrvatskoj. Besplatan osnovni pregled.',
 			},
 			labels: { suits: 'Česti znakovi', pros: 'Popravak je često dovoljan', cons: 'Obnova se više isplati' },
 			title: 'Sanacije',
@@ -207,6 +208,7 @@ export const servicePages = {
 				{ q: 'Može li se krov popravljati zimi ili po kiši?', a: 'Ovisi o materijalu i vremenu. Mnogi spojevi traže suhu podlogu i dovoljnu temperaturu. Ponekad se krov prvo privremeno zaštiti, a trajni popravak slijedi kad vrijeme dopusti.' },
 				{ q: 'Koliko košta popravak?', a: 'Ovisi o uzroku, pristupu krovu i materijalu. Nakon pregleda dobivaš ponudu, a fotografije uz upit pomažu nam u prvoj procjeni.' },
 				{ q: 'Pokriva li osiguranje štetu?', a: 'Ovisi o polici i uzroku štete. Fotografiraj štetu prije popravka i prijavi je osiguranju što prije.' },
+				{ q: 'Dolazite li i izvan Zagreba?', a: 'Da. Sjedište nam je u Prigorju Brdovečkom, kraj Zaprešića. Radimo u Zagrebu i okolici te u cijeloj Hrvatskoj.' },
 				{ q: 'Može li se pri obnovi dodati izolacija?', a: 'Često može, i to je najbolji trenutak jer je krov ionako otvoren. Treba provjeriti visinu rubova, prozračivanje i nosivost.' },
 			],
 		},
