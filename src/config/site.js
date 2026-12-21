@@ -1,7 +1,7 @@
 /* Shared site facts and routes. */
 
 export const contact = {
-	email: 'office@dachwerk.hr',
+	email: 'info@dachwerk.hr',
 	phone: '+385 95 591 5722',
 	phoneHref: 'tel:+385955915722',
 };

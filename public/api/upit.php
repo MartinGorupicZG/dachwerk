@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-const RECIPIENT = 'office@dachwerk.hr';
+const RECIPIENT = 'info@dachwerk.hr';
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 18 * 1024 * 1024;

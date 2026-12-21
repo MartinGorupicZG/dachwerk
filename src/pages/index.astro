@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { routes } from '../config/site.js';
 
-/* dachwerk.hr/ opens the Croatian site. The server answers with a 301 (public/.htaccess);
+/* dachwerk.hr/ opens the Croatian site. The server redirects by browser language (public/.htaccess);
    this page is the fallback for the dev server and for hosts without that rule. */
 const target = routes.hr.home;
 ---
