@@ -1,0 +1,17 @@
+# Hostinger (Apache/LiteSpeed): force HTTPS and the non-www domain
+RewriteEngine On
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^(.*)$ https://dachwerk.hr/$1 [L,R=301]
+
+# The home page: German for browsers set to German first, Croatian for everyone else
+# (search engines send no language and get the Croatian site; hreflang links both).
+# Temporary (302) redirects and Vary, so neither browsers nor a cache keep one language for all.
+<IfModule mod_headers.c>
+	Header append Vary Accept-Language
+</IfModule>
+RewriteCond %{HTTP:Accept-Language} ^de [NC]
+RewriteRule ^$ https://dachwerk.hr/de/ [L,R=302]
+RewriteRule ^$ https://dachwerk.hr/hr/ [L,R=302]
+
+ErrorDocument 404 /404.html

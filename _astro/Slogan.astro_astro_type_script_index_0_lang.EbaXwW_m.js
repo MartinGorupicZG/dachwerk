@@ -1,0 +1,1 @@
+import{n as e,t}from"./scroll-progress.DnR6ajPH.js";e(document.querySelector(`[data-slogan]`),({top:e,height:n},r)=>{let i=r*.55,a=-(n-r*1.3);return{"--progress":t((i-e)/(i-a)).toFixed(4)}});

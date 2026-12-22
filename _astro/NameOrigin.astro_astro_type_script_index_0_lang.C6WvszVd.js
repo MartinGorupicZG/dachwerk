@@ -1,0 +1,1 @@
+import{n as e,t}from"./scroll-progress.DnR6ajPH.js";var n=(e,n,r)=>t((e-n)/(r-n)),r=e=>e*e*(3-2*e);e(document.querySelector(`[data-origin]`),({top:e,height:i},a)=>{let o=t(-e/(i-a*1.35));return{"--open":r(n(o,.06,.5)).toFixed(4),"--build":n(o,.22,.88).toFixed(4),"--meaning":n(o,.4,.55).toFixed(3),"--answer":n(o,.8,.95).toFixed(3)}});

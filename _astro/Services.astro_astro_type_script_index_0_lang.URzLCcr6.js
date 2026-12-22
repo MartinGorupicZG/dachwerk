@@ -1,0 +1,1 @@
+import{n as e,t}from"./scroll-progress.DnR6ajPH.js";var n=document.querySelector(`[data-services]`);e(n,({top:e},n)=>({"--progress":t((.55*n-e)/(.85*n)).toFixed(4)}));for(let e of n.querySelectorAll(`[data-pin]`)){let t=()=>e.style.setProperty(`--pin`,`${Math.min(0,window.innerHeight-e.offsetHeight)}px`);new ResizeObserver(t).observe(e),window.addEventListener(`resize`,t)}
