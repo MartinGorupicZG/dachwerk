@@ -28,7 +28,10 @@ const texts = {
 	lang,
 	items: t.items,
 	mail: t.mail,
+	lowPitch: t.price.lowPitch.replace('{pitch}', pitches.tiles),
 	units: t.units,
+	missing: t.price.missing,
+	areaName: t.price.areaLabel,
 	failed: t.failed,
 	selectAll: t.selectAll,
 	clearAll: t.clearAll,
@@ -143,10 +146,13 @@ const texts = {
 							<span class="step-hint">{item.choose}</span>
 						</legend>
 						{item.id === 'pitched' && (
+							<>
 							<label class="pitch">
 								<span class="pitch-label">{t.price.pitchLabel}<output data-pitch-value>{roof.pitch}°</output></span>
 								<input type="range" min={pitches.min} max={pitches.max} step="1" value={roof.pitch} autocomplete="off" data-pitch />
 							</label>
+							<p class="pitch-note" role="status" data-pitch-note></p>
+							</>
 						)}
 						<ul class="layers" role="list">
 							{item.layers.map((layer, index) => (
@@ -207,6 +213,7 @@ const texts = {
 							<span class="pitch-label">{t.price.pitchLabel}<output data-pitch-value>{roof.pitch}°</output></span>
 							<input type="range" min={pitches.min} max={pitches.max} step="1" value={roof.pitch} autocomplete="off" data-pitch />
 						</label>
+						<p class="pitch-note" role="status" data-pitch-note></p>
 					</div>
 					<div class="inputs" data-mode="size" hidden>
 						<label class="field">
@@ -231,12 +238,14 @@ const texts = {
 				<!-- Metres and pieces, one field for each chosen element -->
 				<fieldset class="quantities" data-qty-block>
 					<legend>{t.price.quantities}</legend>
+					<p class="quantities-hint">{t.price.quantitiesHint}</p>
 					{
 						counted.map(({ item, id, name, unit }) => (
 							<label class="field" data-qty={`${item}-${id}`} hidden>
 								<span class="field__label">
 									{name} ({t.units[unit]})
 								</span>
+								{t.price.hints[id] && <span class="quantity-hint">{t.price.hints[id]}</span>}
 								<input
 									class="input"
 									name={`qty-${item}-${id}`}
@@ -256,6 +265,7 @@ const texts = {
 					<span class="result-label">{t.price.total}</span>
 					<strong data-total>—</strong>
 					<span class="sum" data-sum></span>
+					<span class="missing" data-missing></span>
 				</output>
 				<p class="note">{t.price.note}</p>
 				<button class="button" type="submit">{t.price.send}</button>
@@ -281,15 +291,15 @@ const texts = {
 </div>
 
 <script>
-	import { modelUrl, overview, roof, sign, views } from '../../config/house-model.js';
-	import { layerPrices } from '../../config/pricing.js';
+	import { modelUrl, overview, pitches, roof, sign, views } from '../../config/house-model.js';
+	import { fromGutter, layerPrices } from '../../config/pricing.js';
 	import { contact } from '../../config/site.js';
 	import { estimate, isValidSize, parseNumber, roundArea, slopedArea } from '../../utils/roof-estimate.js';
 
 	const root = document.querySelector('[data-configurator]');
 	const one = (selector) => root.querySelector(selector);
 	const all = (selector) => [...root.querySelectorAll(selector)];
-	const { lang, items, mail, units, failed, selectAll, clearAll, add, remove } = JSON.parse(root.dataset.texts);
+	const { lang, items, mail, lowPitch, units, missing, areaName, failed, selectAll, clearAll, add, remove } = JSON.parse(root.dataset.texts);
 	const FOCUS_DISTANCE = 6; // metres from the camera to the part on the card
 	const stage = one('[data-stage]');
 	const viewport = one('[data-viewport]');
@@ -525,6 +535,7 @@ const texts = {
 		pitch = degrees;
 		for (const input of all('[data-pitch]')) input.value = degrees;
 		for (const value of all('[data-pitch-value]')) value.textContent = `${degrees}°`;
+		for (const note of all('[data-pitch-note]')) note.textContent = degrees < pitches.tiles ? lowPitch : '';
 		cancelAnimationFrame(reshaping);
 		reshaping = requestAnimationFrame(() => house?.setPitch(pitch));
 		updatePrice();
@@ -582,6 +593,7 @@ const texts = {
 		const counted = countedLayers().map(({ id }) => `${selected}-${id}`);
 		for (const field of all('[data-qty]')) field.hidden = !counted.includes(field.dataset.qty);
 		one('[data-qty-block]').hidden = !counted.length;
+		fillFromGutter();
 		one('[data-price-summary]').textContent = layers.map(({ name }) => name).join(', ');
 		updatePrice();
 	};
@@ -633,21 +645,39 @@ const texts = {
 		return roundArea(product * slopes) || null;
 	};
 
-	/* One line per priced quantity; null while a number is missing. */
+	/* Hooks, eaves sheet and snow guard follow the gutter while their fields are untouched. */
+	const fillFromGutter = () => {
+		if (selected !== 'metalwork') return;
+		const gutter = form.elements['qty-metalwork-gutter'];
+		if (gutter.closest('[data-qty]').hidden || !isValid(gutter)) return;
+		const length = roundArea(parseNumber(gutter.value));
+		for (const id in fromGutter) {
+			const field = form.elements[`qty-metalwork-${id}`];
+			if (field.value && !('auto' in field.dataset)) continue;
+			field.value = String(fromGutter[id](length)).replace('.', ',');
+			field.dataset.auto = '';
+		}
+	};
+
+	/* One line per known quantity, and the names of those still without a number. */
 	const lines = () => {
 		const result = [];
+		const without = [];
 		if (areaLayers().length) {
 			const area = readArea();
-			if (!area) return null;
-			result.push({ amount: area, unit: 'm2', price: rate(), total: estimate(area, rate()) });
+			if (!area) without.push(areaName);
+			else result.push({ amount: area, unit: 'm2', price: rate(), total: estimate(area, rate()) });
 		}
 		for (const layer of countedLayers()) {
 			const field = quantityField(layer);
-			if (!isValid(field)) return null;
+			if (!isValid(field)) {
+				without.push(layer.name);
+				continue;
+			}
 			const amount = roundArea(parseNumber(field.value));
 			result.push({ amount, unit: layer.unit, price: layer.price, total: estimate(amount, layer.price), name: layer.name, id: layer.id });
 		}
-		return result;
+		return { result, without };
 	};
 
 	/* Errors appear when leaving a field or sending, not while typing the first digit. */
@@ -658,27 +688,33 @@ const texts = {
 		return invalid;
 	};
 
-	const format = ({ amount, unit, price }) => `${decimal.format(amount)} ${units[unit]} × ${decimal.format(price)} €/${units[unit]}`;
+	const format = ({ amount, unit, price, name }) => `${name ? `${name}: ` : ''}${decimal.format(amount)} ${units[unit]} × ${decimal.format(price)} €/${units[unit]}`;
 
 	const updatePrice = () => {
 		if (!pricing) return;
 		for (const group of form.querySelectorAll('[data-mode]')) group.hidden = group.dataset.mode !== mode();
-		const result = lines();
-		one('[data-total]').textContent = result ? euro.format(result.reduce((sum, { total }) => sum + total, 0)) : '—';
-		one('[data-sum]').textContent = result ? result.map(format).join('\n') : '';
-		if (result) showErrors(false);
+		const { result, without } = lines();
+		one('[data-total]').textContent = result.length ? euro.format(result.reduce((sum, { total }) => sum + total, 0)) : '—';
+		one('[data-sum]').textContent = result.map(format).join('\n');
+		one('[data-missing]').textContent = result.length && without.length ? `${missing} ${without.join(', ')}` : '';
+		if (!without.length) showErrors(false);
 	};
 
-	form.addEventListener('input', updatePrice);
+	form.addEventListener('input', ({ target }) => {
+		delete target.dataset.auto;
+		if (target.name === 'qty-metalwork-gutter') fillFromGutter();
+		updatePrice();
+	});
 	form.addEventListener('change', () => {
 		updatePrice();
 		showErrors(false);
 	});
 	form.addEventListener('submit', (event) => {
 		event.preventDefault();
-		const [firstInvalid] = showErrors(true);
-		const result = lines();
-		if (firstInvalid || !result) return (firstInvalid ?? fields()[0]).focus();
+		/* Unknown quantities may stay empty as long as there is something to calculate. */
+		const { result, without } = lines();
+		const [firstInvalid] = showErrors(!result.length);
+		if (firstInvalid || !result.length) return (firstInvalid ?? fields()[0]).focus();
 
 		const { title } = items.find(({ id }) => id === selected);
 		const area = result.find(({ unit }) => unit === 'm2');
@@ -688,7 +724,7 @@ const texts = {
 			'',
 			title,
 			...chosenLayers().map(({ id, name }) =>
-				counted[id] ? `- ${name}: ${decimal.format(counted[id].amount)} ${units[counted[id].unit]}` : `- ${name}`,
+				counted[id] ? `- ${name}: ${decimal.format(counted[id].amount)} ${units[counted[id].unit]}` : `- ${name}${without.includes(name) ? `: ${mail.unknown}` : ''}`,
 			),
 			'',
 			...(area && mode() === 'plan' ? [`${mail.plan}: ${form.elements.plan.value.trim()} m²`, `${mail.pitch}: ${pitch}°`] : []),
@@ -1292,6 +1328,17 @@ const texts = {
 		font-weight: var(--font-weight-semibold);
 	}
 
+	.pitch-note {
+		margin-bottom: var(--space-4);
+		padding-left: var(--space-3);
+		border-left: var(--border-width-strong) solid var(--color-accent);
+		font-size: var(--text-sm);
+	}
+
+	.pitch-note:empty {
+		display: none;
+	}
+
 	.pitch output {
 		color: var(--color-accent);
 		font-family: var(--font-mono);
@@ -1319,8 +1366,7 @@ const texts = {
 
 	.quantities {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
+		gap: var(--space-4);
 		margin: var(--space-5) 0 0;
 		padding: 0;
 		border: 0;
@@ -1329,6 +1375,40 @@ const texts = {
 	.quantities legend {
 		float: left;
 		grid-column: 1 / -1;
+	}
+
+	/* Name and advice on the left, the number on the right. */
+	.quantities .field {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 5.5rem;
+		align-items: start;
+		gap: 0 var(--space-4);
+	}
+
+	.quantities .input {
+		grid-column: 2;
+		grid-row: 1 / 3;
+	}
+
+	.quantities-hint,
+	.quantity-hint,
+	.missing {
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		line-height: var(--leading-snug);
+	}
+
+	.quantities-hint {
+		margin: 0;
+	}
+
+	.missing {
+		grid-column: 1 / -1;
+		margin-top: var(--space-2);
+	}
+
+	.missing:empty {
+		display: none;
 	}
 
 	/* 16px keeps iOS from zooming into the field. */

@@ -6,6 +6,15 @@
          m   per metre (the customer enters the length of each element)
          pc  per piece
    Ids match i18n/services.js and the objects in public/models/dachwerk-kuca.glb. */
+/* Quantities that follow from the length of the gutter (metres), until the customer types
+   their own. Hooks stand every 60 cm, one at each end. */
+const HOOK_SPACING = 0.6;
+export const fromGutter = {
+	gutterhooks: (length) => Math.ceil(length / HOOK_SPACING) + 1,
+	eaves: (length) => length,
+	snowguard: (length) => length,
+};
+
 export const layerPrices = {
 	flat: {
 		membrane: { price: 33, unit: 'm2' }, // PVC/TPO, dobava i postava 30–35 (Marinac)

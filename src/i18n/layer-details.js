@@ -166,7 +166,7 @@ export const layerDetails = {
 					['Čelične pocinčane kuke', 'za rog ili za čelnu dasku'],
 				],
 				specs: [
-					['Razmak', 'najviše 90 cm, u snježnim krajevima manje'],
+					['Razmak', '50–70 cm, oko 2 po metru, u snježnim krajevima gušće'],
 				],
 			},
 			downpipe: {
@@ -215,7 +215,8 @@ export const layerDetails = {
 					['Snjegobranske kuke', 'raspoređene po krovu'],
 				],
 				specs: [
-					['Raspored', 'prema snijegu na lokaciji i duljini krova'],
+					['Raspored', 'najmanje jedan red iznad oluka; dugi i strmi krovovi trebaju više'],
+					['Nosači rešetke', 'svakih 50–60 cm, prema snijegu na lokaciji'],
 				],
 			},
 			coping: {
@@ -393,7 +394,7 @@ export const layerDetails = {
 					['Verzinkte Stahlhaken', 'für Sparren oder Stirnbrett'],
 				],
 				specs: [
-					['Abstand', 'höchstens 90 cm, in Schneegebieten weniger'],
+					['Abstand', '50–70 cm, etwa 2 pro Meter, in Schneegebieten enger'],
 				],
 			},
 			downpipe: {
@@ -442,7 +443,8 @@ export const layerDetails = {
 					['Schneefanghaken', 'über das Dach verteilt'],
 				],
 				specs: [
-					['Anordnung', 'nach Schneelast am Ort und Dachlänge'],
+					['Anordnung', 'mindestens eine Reihe über der Rinne; lange und steile Dächer brauchen mehr'],
+					['Gitterstützen', 'alle 50–60 cm, je nach Schneelast am Ort'],
 				],
 			},
 			coping: {
