@@ -1,6 +1,6 @@
 ---
 import { servicesContent } from '../../i18n/services.js';
-import { views } from '../../config/house-model.js';
+import { pitches, roof, views } from '../../config/house-model.js';
 import { layerPrices } from '../../config/pricing.js';
 import { layerDetails } from '../../i18n/layer-details.js';
 
@@ -142,6 +142,12 @@ const texts = {
 							<span class="step-title">{item.title}</span>
 							<span class="step-hint">{item.choose}</span>
 						</legend>
+						{item.id === 'pitched' && (
+							<label class="pitch">
+								<span class="pitch-label">{t.price.pitchLabel}<output data-pitch-value>{roof.pitch}°</output></span>
+								<input type="range" min={pitches.min} max={pitches.max} step="1" value={roof.pitch} autocomplete="off" data-pitch />
+							</label>
+						)}
 						<ul class="layers" role="list">
 							{item.layers.map((layer, index) => (
 								<li>
@@ -183,12 +189,23 @@ const texts = {
 						<legend>{t.price.mode}</legend>
 						<label><input type="radio" name="mode" value="area" checked /><span>{t.price.area}</span></label>
 						<label><input type="radio" name="mode" value="size" /><span>{t.price.size}</span></label>
+						<label data-plan-mode><input type="radio" name="mode" value="plan" /><span>{t.price.plan}</span></label>
 					</fieldset>
 
 					<div class="inputs" data-mode="area">
 						<label class="field">
 							<span class="field__label">{t.price.areaLabel}</span>
 							<input class="input" name="area" type="text" inputmode="decimal" autocomplete="off" placeholder="120" aria-describedby={`${t.id}-error`} />
+						</label>
+					</div>
+					<div data-mode="plan" hidden>
+						<label class="field">
+							<span class="field__label">{t.price.planLabel}</span>
+							<input class="input" name="plan" type="text" inputmode="decimal" autocomplete="off" placeholder="100" aria-describedby={`${t.id}-error`} />
+						</label>
+						<label class="pitch">
+							<span class="pitch-label">{t.price.pitchLabel}<output data-pitch-value>{roof.pitch}°</output></span>
+							<input type="range" min={pitches.min} max={pitches.max} step="1" value={roof.pitch} autocomplete="off" data-pitch />
 						</label>
 					</div>
 					<div class="inputs" data-mode="size" hidden>
@@ -264,10 +281,10 @@ const texts = {
 </div>
 
 <script>
-	import { modelUrl, overview, sign, views } from '../../config/house-model.js';
+	import { modelUrl, overview, roof, sign, views } from '../../config/house-model.js';
 	import { layerPrices } from '../../config/pricing.js';
 	import { contact } from '../../config/site.js';
-	import { estimate, isValidSize, parseNumber, roundArea } from '../../utils/roof-estimate.js';
+	import { estimate, isValidSize, parseNumber, roundArea, slopedArea } from '../../utils/roof-estimate.js';
 
 	const root = document.querySelector('[data-configurator]');
 	const one = (selector) => root.querySelector(selector);
@@ -293,8 +310,10 @@ const texts = {
 	let focused = null; // layer id of the open card
 	let house = null; // 3D scene once loaded
 
+	let pitch = roof.pitch; // degrees, on the model and for the plan area
+
 	const panelOf = (id) => one(`[data-panel="${id}"]`);
-	const boxesOf = (id) => [...panelOf(id).querySelectorAll('input')];
+	const boxesOf = (id) => [...panelOf(id).querySelectorAll('input[type="checkbox"]')];
 	/* "Select all" covers the layers of the house, not the extras such as removing the old roof. */
 	const layerBoxes = (id) => boxesOf(id).filter((box) => !('extra' in box.dataset));
 	const chosenLayers = () => {
@@ -372,6 +391,7 @@ const texts = {
 				container: viewport,
 				url: modelUrl,
 				sign,
+				roof,
 				accent: style.getPropertyValue('--color-accent').trim(),
 				background: style.getPropertyValue('--color-brand-black').trim(),
 				ground: style.getPropertyValue('--color-brand-graphite').trim(),
@@ -382,6 +402,7 @@ const texts = {
 			});
 			status.hidden = true;
 			root.classList.add('ready');
+			house.setPitch(pitch);
 			paint();
 			render();
 		} catch (error) {
@@ -444,6 +465,7 @@ const texts = {
 			for (const box of boxesOf(id)) box.checked = false;
 			updateLayers(id);
 		}
+		setPitch(roof.pitch);
 		select(null);
 		one(`[aria-expanded][data-select="${last}"]`).focus({ preventScroll: true });
 	};
@@ -495,6 +517,26 @@ const texts = {
 		button.addEventListener('click', () => house?.zoom(Number(button.dataset.zoomBy)));
 	}
 
+	/* Pitch -------------------------------------------------------------- */
+
+	/* The same control stands with the layers and with the plan area; both show one value. */
+	let reshaping = 0;
+	function setPitch(degrees) {
+		pitch = degrees;
+		for (const input of all('[data-pitch]')) input.value = degrees;
+		for (const value of all('[data-pitch-value]')) value.textContent = `${degrees}°`;
+		cancelAnimationFrame(reshaping);
+		reshaping = requestAnimationFrame(() => house?.setPitch(pitch));
+		updatePrice();
+	}
+	for (const input of all('[data-pitch]')) {
+		input.addEventListener('input', () => {
+			/* The pitch only counts with the plan area, so that is what the price asks for next. */
+			if (!form.elements.area.value && !form.elements.roofLength.value) form.elements.mode.value = 'plan';
+			setPitch(Number(input.value));
+		});
+	}
+
 	/* Layers ------------------------------------------------------------- */
 
 	const updateLayers = (id) => {
@@ -535,6 +577,8 @@ const texts = {
 		const needsArea = layers.some(({ unit }) => unit === 'm2');
 		one('[data-area-block]').hidden = !needsArea;
 		one('[data-slopes]').hidden = selected !== 'pitched';
+		one('[data-plan-mode]').hidden = selected !== 'pitched';
+		if (selected !== 'pitched' && mode() === 'plan') form.elements.mode.value = 'area';
 		const counted = countedLayers().map(({ id }) => `${selected}-${id}`);
 		for (const field of all('[data-qty]')) field.hidden = !counted.includes(field.dataset.qty);
 		one('[data-qty-block]').hidden = !counted.length;
@@ -576,7 +620,7 @@ const texts = {
 
 	const mode = () => form.elements.mode.value;
 	const areaFields = () =>
-		areaLayers().length ? (mode() === 'area' ? ['area'] : ['roofLength', 'roofWidth']).map((name) => form.elements[name]) : [];
+		areaLayers().length ? { area: ['area'], size: ['roofLength', 'roofWidth'], plan: ['plan'] }[mode()].map((name) => form.elements[name]) : [];
 	const quantityField = ({ id }) => form.elements[`qty-${selected}-${id}`];
 	const fields = () => [...areaFields(), ...countedLayers().map(quantityField)];
 	const isValid = (field) => isValidSize(parseNumber(field.value));
@@ -584,6 +628,7 @@ const texts = {
 	const readArea = () => {
 		if (!areaFields().every(isValid)) return null;
 		const product = areaFields().reduce((result, field) => result * parseNumber(field.value), 1);
+		if (mode() === 'plan') return roundArea(slopedArea(product, pitch)) || null;
 		const slopes = mode() === 'size' && selected === 'pitched' ? Number(form.elements.slopes.value) : 1;
 		return roundArea(product * slopes) || null;
 	};
@@ -646,6 +691,7 @@ const texts = {
 				counted[id] ? `- ${name}: ${decimal.format(counted[id].amount)} ${units[counted[id].unit]}` : `- ${name}`,
 			),
 			'',
+			...(area && mode() === 'plan' ? [`${mail.plan}: ${form.elements.plan.value.trim()} m²`, `${mail.pitch}: ${pitch}°`] : []),
 			...(area ? [`${mail.area}: ${decimal.format(area.amount)} m²`] : []),
 			`${mail.price}: ${euro.format(result.reduce((sum, { total }) => sum + total, 0))}`,
 			'',
@@ -1196,7 +1242,8 @@ const texts = {
 
 	.mode {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-auto-columns: 1fr;
+		grid-auto-flow: column;
 		margin: var(--space-5) 0 var(--space-4);
 		padding: 0;
 		border: 0;
@@ -1229,6 +1276,34 @@ const texts = {
 		background: var(--color-white);
 		color: var(--color-brand-black);
 		font-weight: var(--font-weight-semibold);
+	}
+
+	/* Pitch -------------------------------------------------------------- */
+	.pitch {
+		display: grid;
+		margin-block: var(--space-4) var(--space-2);
+	}
+
+	.pitch-label {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		font-size: var(--text-sm);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.pitch output {
+		color: var(--color-accent);
+		font-family: var(--font-mono);
+		font-size: var(--text-lg);
+	}
+
+	.pitch input {
+		width: 100%;
+		height: 2.75rem;
+		margin: 0;
+		accent-color: var(--color-accent);
+		cursor: pointer;
 	}
 
 	.inputs {

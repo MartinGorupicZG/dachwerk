@@ -7,9 +7,14 @@
    spot     marker on the whole house that opens the service
    markers  layer id: point on that layer for its letter */
 
-/* Same pitch and layer heights as blender/kuca.py, to place labels on the slope. */
-const pitch = (38 * Math.PI) / 180;
-const ridge = 6.2 + Math.tan(pitch) * 4;
+/* Same pitch and layer heights as blender/kuca.py, to place labels on the slope.
+   roof      how the model was built: pitch in degrees, height of the rafters' top face above the
+             outer face of the wall, distance of that face from the ridge in plan (metres)
+   pitches   range of the pitch control; house-scene.js reshapes the roof to it */
+export const roof = { pitch: 38, eave: 6.2, wall: 4 };
+export const pitches = { min: 10, max: 55 };
+const pitch = (roof.pitch * Math.PI) / 180;
+const ridge = roof.eave + Math.tan(pitch) * roof.wall;
 /* d = distance from the ridge in plan, h = height above the rafters, at right angles to the roof. */
 const onSlope = (x, d, h) => [x, -d, ridge + h / Math.cos(pitch) - Math.tan(pitch) * d];
 

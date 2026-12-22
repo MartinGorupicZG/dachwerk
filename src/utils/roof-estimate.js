@@ -10,4 +10,6 @@ export const isValidSize = (value) => value > 0 && value <= 100000;
 
 /* Rounded to what is shown on screen, so the displayed sum is always exact. */
 export const roundArea = (value) => Math.round(value * 100) / 100;
+/* Roof area above a plan area: a slope is longer than its shadow on the ground. */
+export const slopedArea = (plan, degrees) => plan / Math.cos((degrees * Math.PI) / 180);
 export const estimate = (area, rate) => Math.round(area * rate * 100) / 100;

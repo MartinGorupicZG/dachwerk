@@ -7,6 +7,7 @@ import RailMark from '../../components/layout/RailMark.astro';
 import Call from '../../components/sections/Call.astro';
 import Hero from '../../components/sections/Hero.astro';
 import Inspection from '../../components/sections/Inspection.astro';
+import LeakFinder from '../../components/sections/LeakFinder.astro';
 import Slogan from '../../components/sections/Slogan.astro';
 import Services from '../../components/sections/Services.astro';
 import Thermal from '../../components/sections/Thermal.astro';
@@ -30,9 +31,11 @@ import { inspections, routes } from '../../config/site.js';
 		<Services lang="de">
 			<RailMark id="teil-4" name="Wärmebild" text={inspections.drone === 'soon' ? 'Demnächst: Drohne sucht feuchte Stellen' : 'Drohne sucht feuchte Stellen'} sub />
 			<Thermal lang="de" />
-			<RailMark id="teil-5" name="Dachprüfung" text="Wo das Dach undicht ist" sub />
+			<RailMark id="teil-5" name="Wo tropft es?" text="Woher das Wasser kommt" sub />
+			<LeakFinder lang="de" />
+			<RailMark id="teil-6" name="Dachprüfung" text="Wo das Dach undicht ist" sub />
 			<Inspection lang="de" />
-			<RailMark id="teil-6" name="Kontakt" text="Ein Anruf, wir sind da" />
+			<RailMark id="teil-7" name="Kontakt" text="Ein Anruf, wir sind da" />
 			<Call lang="de" />
 		</Services>
 	</main>

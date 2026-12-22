@@ -1,11 +1,17 @@
 ---
 import { contact, routes } from '../../config/site.js';
 import { inquiryContent } from '../../i18n/inquiry.js';
+import { leaksContent } from '../../i18n/leaks.js';
 
 /* The slot stands under the introduction, next to the form. */
 const { lang = 'hr' } = Astro.props;
 const t = inquiryContent[lang];
-const texts = { errors: t.errors, remove: t.remove, send: t.send, sending: t.sending, subject: t.subject, notify: t.notify, email: contact.email };
+/* First line of the message by ?tema= in the address. */
+const topics = {
+	najava: t.notify,
+	...Object.fromEntries(Object.entries(leaksContent[lang].places).map(([id, { message }]) => [id, `${message}\n`])),
+};
+const texts = { errors: t.errors, remove: t.remove, send: t.send, sending: t.sending, subject: t.subject, topics, email: contact.email };
 ---
 
 <div class="inquiry" id="upit">
@@ -105,8 +111,9 @@ const texts = { errors: t.errors, remove: t.remove, send: t.send, sending: t.sen
 	const fields = [...form.querySelectorAll('.input, .textarea')].filter((field) => field.hasAttribute('aria-describedby'));
 	let photos = [];
 
-	/* From the "let me know when it starts" button on the home page. */
-	if (new URLSearchParams(location.search).get('tema') === 'najava') form.elements.message.value = texts.notify;
+	/* From the buttons on the home page: news about the drone, or a place chosen in the leak finder. */
+	const topic = texts.topics[new URLSearchParams(location.search).get('tema')];
+	if (topic && !form.elements.message.value) form.elements.message.value = topic;
 
 	form.noValidate = true; // messages next to the fields instead of browser bubbles
 

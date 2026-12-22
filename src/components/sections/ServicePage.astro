@@ -4,6 +4,7 @@ import flat from '../../assets/images/usluga-ravni-krov-detalj.webp';
 import metalwork from '../../assets/images/usluga-limarija-kapi.webp';
 import pitched from '../../assets/images/usluga-kosi-krov-falc.webp';
 import ContactBand from './ContactBand.astro';
+import LeakFinder from './LeakFinder.astro';
 import { contact, routes } from '../../config/site.js';
 import { servicePageLabels, servicePages } from '../../i18n/service-pages.js';
 import { servicesOverview } from '../../i18n/services-overview.js';
@@ -50,6 +51,8 @@ const inquiry = `${routes[lang].contact}#upit`;
 		}
 	</div>
 </section>
+
+{id === 'repairs' && <LeakFinder lang={lang} tone="graphite" />}
 
 <section class="section section--soft" aria-labelledby="about-title">
 	<div class="container-wide columns">

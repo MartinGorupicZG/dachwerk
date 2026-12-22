@@ -96,7 +96,7 @@ const createSign = async (sign, { background, ground, renderer }) => {
 	return group;
 };
 
-export async function createHouseScene({ container, url, sign, accent, background, ground, reducedMotion, services = {}, onPick, onFrame }) {
+export async function createHouseScene({ container, url, sign, roof, accent, background, ground, reducedMotion, services = {}, onPick, onFrame }) {
 	const renderer = new WebGLRenderer({ antialias: true });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
@@ -160,6 +160,56 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 		object.material.color.copy(base);
 		parts.push({ mesh: object, part, layer, base, target: base.clone() });
 	});
+	/* Pitch -------------------------------------------------------------- */
+
+	/* The model is built at one pitch. For another one every point of the roof moves up or down:
+	   the walls and the plan stay, and layers keep their thickness at right angles to the slope. */
+	const built = MathUtils.degToRad(roof.pitch);
+	let pitch = built;
+	const slopeAt = (angle, z) => roof.eave + Math.tan(angle) * (roof.wall - Math.abs(z));
+	const onRoof = (y, z) => slopeAt(pitch, z) + ((y - slopeAt(built, z)) * Math.cos(built)) / Math.cos(pitch);
+	const lift = (z) => slopeAt(pitch, z) - slopeAt(built, z);
+	const EAVE = 4.7; // the gutter hangs here, metres from the ridge in plan
+	const reshape = {
+		metalwork__gutter: (y) => y + lift(EAVE),
+		metalwork__gutterhooks: (y) => y + lift(EAVE),
+		metalwork__downpipe: (y) => y + lift(EAVE) * MathUtils.clamp((y - 4.5) / 0.8, 0, 1), // only the bend at the top
+		context__chimney: (y) => (y > 6 ? y + lift(1.5) : y),
+		context__walls: (y, z) => (y > 5.9 ? y + lift(z) : y), // gable
+	};
+	const reshapeOf = ({ name }) => reshape[name] ?? (/^(pitched__|metalwork__(eaves|verge|chimney|snowguard))/.test(name) ? onRoof : null);
+	/* Labels and camera targets on the roof move with it. */
+	const bend = (point) => {
+		if (point.y > 5.5 && point.x < 11 && Math.abs(point.z) < 5) point.y = onRoof(point.y, point.z);
+		return point;
+	};
+	const bendArray = (array, original, move) => {
+		for (let i = 0; i < array.length; i += 3) array[i + 1] = move(original[i + 1], original[i + 2]);
+	};
+	const bendEdges = (entry) => {
+		const move = reshapeOf(entry.mesh);
+		if (!move || !entry.edges) return;
+		const { data } = entry.edges.geometry.attributes.instanceStart;
+		entry.edgesBuilt ??= data.array.slice();
+		bendArray(data.array, entry.edgesBuilt, move);
+		data.needsUpdate = true;
+	};
+	const bendMeshes = () => {
+		for (const entry of parts) {
+			const move = reshapeOf(entry.mesh);
+			if (!move) continue;
+			const { geometry } = entry.mesh;
+			const { position } = geometry.attributes;
+			entry.built ??= position.array.slice();
+			bendArray(position.array, entry.built, move);
+			position.needsUpdate = true;
+			geometry.computeVertexNormals();
+			geometry.computeBoundingBox();
+			geometry.computeBoundingSphere();
+			bendEdges(entry);
+		}
+	};
+
 	/* Outlines ----------------------------------------------------------- */
 
 	/* Chosen parts keep their own colour and get yellow edges on every element: each tile,
@@ -172,12 +222,20 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 		/* Faces give way a little, so edges lying on them are drawn on top. */
 		Object.assign(entry.mesh.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 	}
-	/* Edges are built the first time a part needs them. */
+	/* Edges are built the first time a part needs them, always from the model as it was made. */
+	const builtGeometry = ({ mesh, built: original }) => {
+		if (!original) return mesh.geometry;
+		const geometry = mesh.geometry.clone();
+		geometry.attributes.position.array.set(original);
+		return geometry;
+	};
 	const edgesOf = (entry) => {
 		if (!entry.edges) {
-			const geometry = new LineSegmentsGeometry().fromEdgesGeometry(new EdgesGeometry(entry.mesh.geometry, EDGE_ANGLE));
+			const geometry = new LineSegmentsGeometry().fromEdgesGeometry(new EdgesGeometry(builtGeometry(entry), EDGE_ANGLE));
 			entry.edges = new LineSegments2(geometry, chosenLines);
+			entry.edges.frustumCulled = false; // its bounds do not follow the pitch
 			entry.mesh.add(entry.edges);
+			bendEdges(entry);
 		}
 		return entry.edges;
 	};
@@ -253,6 +311,8 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 	const setView = (view, covered, right = 0) => {
 		const position = toThree(view.position);
 		const target = toThree(view.target);
+		const height = target.y;
+		position.y += bend(target).y - height;
 		const changed = view !== current;
 		const first = current === null;
 		current = view;
@@ -269,6 +329,22 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 			gsap.to(controls.target, { x: target.x, y: target.y, z: target.z, duration, ease, onUpdate: update });
 		}
 		gsap.to(frame, { covered, right, duration: changed ? duration : 0, ease, onUpdate: update, onComplete: update });
+	};
+
+	/* Angle in degrees. The camera follows the part of the roof it looks at. */
+	const setPitch = (degrees) => {
+		const angle = MathUtils.degToRad(degrees);
+		if (angle === pitch) return;
+		const before = current && bend(toThree(current.target)).y;
+		pitch = angle;
+		bendMeshes();
+		if (current) {
+			const moved = bend(toThree(current.target)).y - before;
+			camera.position.y += moved;
+			controls.target.y += moved;
+			controls.update();
+		}
+		requestRender();
 	};
 
 	/* Colours ------------------------------------------------------------ */
@@ -381,7 +457,7 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 
 	/* Screen position of a point in Blender metres, in CSS pixels of the container. */
 	const project = (point) => {
-		const vector = toThree(point).project(camera);
+		const vector = bend(toThree(point)).project(camera);
 		return {
 			x: ((vector.x + 1) / 2) * container.clientWidth,
 			y: ((1 - vector.y) / 2) * container.clientHeight,
@@ -389,5 +465,5 @@ export async function createHouseScene({ container, url, sign, accent, backgroun
 		};
 	};
 
-	return { setView, setState, project, requestRender, zoom };
+	return { setView, setState, setPitch, project, requestRender, zoom };
 }

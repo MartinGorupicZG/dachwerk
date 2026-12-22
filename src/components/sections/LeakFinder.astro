@@ -1,0 +1,341 @@
+---
+import { contact, routes } from '../../config/site.js';
+import { leaksContent } from '../../i18n/leaks.js';
+
+/* The visitor picks where water shows; the section through the house draws its way from
+   the roof, next to the usual cause and repair. The choice goes along to the inquiry form.
+   tone: 'soft' or 'graphite', so it stands out from the sections around it. */
+const { lang = 'hr', tone = 'soft' } = Astro.props;
+const t = leaksContent[lang];
+const outline = tone === 'soft' ? 'button--outline' : 'button--outline-light';
+
+/* water: way on the drawing, from where it enters to where it shows. */
+const ways = {
+	chimney: { water: 'M392 150V262', enters: [392, 150], shows: [392, 262] },
+	ceiling: { water: 'M262 128L176 214V262', enters: [262, 128], shows: [176, 262] },
+	wall: { water: 'M96 268H116V350', enters: [96, 268], shows: [122, 350] },
+	flat: { water: 'M486 336V346H560V364', enters: [486, 336], shows: [560, 364] },
+	tile: { water: 'M176 214L66 324V470', enters: [176, 214], shows: [66, 470] },
+};
+const first = 'ceiling';
+const places = Object.entries(t.places).map(([id, place]) => ({ id, ...place, ...ways[id] }));
+---
+
+<section class:list={['leaks section', `section--${tone}`]} aria-labelledby="leaks-title" data-leaks>
+	<div class="container-wide">
+		<div class="heading">
+			<h2 id="leaks-title">{t.title}</h2>
+			<p>{t.text}</p>
+		</div>
+
+		<div class="finder">
+			<fieldset>
+				<legend class="label">{t.choose}</legend>
+				{
+					places.map(({ id, name }) => (
+						<label>
+							<input type="radio" name="leak" value={id} checked={id === first} />
+							<span>{name}</span>
+						</label>
+					))
+				}
+			</fieldset>
+
+			<div class="drawing">
+				<svg viewBox="40 52 576 432" role="img" aria-label={t.drawing}>
+					<g class="house">
+						<path d="M40 474H616" stroke-width="5" />
+						<path d="M116 262V474M456 262V474M116 262H456M286 262V474M456 364H600V474" />
+						<path d="M456 340H606" stroke-width="7" />
+						<path d="M456 352H600M286 88 456 258M286 88 116 258M190 380h50v94h-50zM330 330h70v60h-70z" stroke-width="2" />
+						<path class="roof" d="M286 66 474 254 464 264 286 86 108 264 98 254Z" />
+						<path class="solid" d="M374 160V78H412V198" />
+						<path d="M368 78H418" stroke-width="7" />
+						<path class="solid" d="M82 258a11 11 0 0 0 22 0Z" />
+						<path d="M93 270V474" stroke-width="5" />
+					</g>
+					{
+						places.map(({ id, water, enters, shows }) => (
+							<g data-way={id} style={id === first ? undefined : 'display: none'}>
+								<path class="water edge" d={water} pathLength="1" />
+								<path class="water" d={water} pathLength="1" />
+								<circle class="shows" cx={shows[0]} cy={shows[1]} r="14" />
+								<circle class="enters" cx={enters[0]} cy={enters[1]} r="13" />
+							</g>
+						))
+					}
+				</svg>
+				<ul class="key" role="list">
+					<li><i class="key-enters"></i>{t.enters}</li>
+					<li><i></i>{t.shows}</li>
+				</ul>
+			</div>
+
+			<div class="answers" aria-live="polite">
+				{
+					places.map(({ id, cause, text, repair }) => (
+						<article data-answer={id} hidden={id !== first}>
+							<p class="label">{t.cause}</p>
+							<h3>{cause}</h3>
+							<p>{text}</p>
+							<p class="label">{t.repair}</p>
+							<p>{repair}</p>
+							<div class="cluster">
+								<a class="button" href={`${routes[lang].contact}?tema=${id}#upit`}>{t.send}</a>
+								<a class:list={['button', outline]} href={contact.phoneHref}>{t.call}</a>
+							</div>
+						</article>
+					))
+				}
+				<p class="note">{t.note}</p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	const section = document.querySelector('[data-leaks]');
+	const show = () => {
+		const { value } = section.querySelector('input:checked');
+		for (const way of section.querySelectorAll('[data-way]')) way.style.display = way.dataset.way === value ? '' : 'none';
+		for (const answer of section.querySelectorAll('[data-answer]')) answer.hidden = answer.dataset.answer !== value;
+	};
+	section.addEventListener('change', show);
+	show(); // the browser may restore the choice after a reload
+</script>
+
+<style>
+	.leaks {
+		position: relative;
+	}
+
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-6) var(--space-16);
+	}
+
+	h2 {
+		font-size: var(--text-6xl);
+		line-height: var(--leading-none);
+	}
+
+	.heading p {
+		max-width: 34ch;
+		color: var(--color-text-muted);
+		font-size: var(--text-lg);
+	}
+
+	.finder {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
+		align-items: start;
+		gap: var(--space-8) clamp(1.5rem, 3.5vw, 4rem);
+		margin-top: var(--space-16);
+	}
+
+	.label {
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+	}
+
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		margin-bottom: var(--space-3);
+		padding: 0;
+	}
+
+	fieldset label {
+		position: relative;
+		display: block;
+		border-top: var(--border-width) solid currentcolor;
+		cursor: pointer;
+	}
+
+	fieldset label:last-child {
+		border-bottom: var(--border-width) solid currentcolor;
+	}
+
+	input {
+		position: absolute;
+		opacity: 0;
+	}
+
+	fieldset span {
+		display: block;
+		padding: var(--space-4) var(--space-3);
+		font-weight: var(--font-weight-semibold);
+		line-height: var(--leading-snug);
+		transition: padding var(--duration-normal) var(--ease-standard);
+	}
+
+	fieldset label:hover span,
+	input:checked + span {
+		padding-left: var(--space-5);
+	}
+
+	input:checked + span {
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	input:focus-visible + span {
+		outline: 3px solid currentcolor;
+		outline-offset: -6px;
+	}
+
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.house {
+		fill: none;
+		stroke: currentcolor;
+		stroke-linejoin: round;
+		stroke-width: 3;
+	}
+
+	.house .roof {
+		fill: currentcolor;
+		stroke: none;
+	}
+
+	.house .solid {
+		fill: var(--color-gray-50);
+	}
+
+	.section--graphite .solid {
+		fill: var(--color-brand-graphite);
+	}
+
+	/* Yellow with a black edge: visible on the roof and on the ground of the section. */
+	.water {
+		fill: none;
+		stroke: var(--color-brand-yellow);
+		stroke-dasharray: 1;
+		stroke-linejoin: round;
+		stroke-width: 7;
+	}
+
+	.water.edge {
+		stroke: var(--color-brand-black);
+		stroke-width: 13;
+	}
+
+	.enters {
+		fill: var(--color-brand-yellow);
+		stroke: var(--color-brand-black);
+		stroke-width: 5;
+	}
+
+	.shows {
+		fill: currentcolor;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.water {
+			animation: run 0.9s var(--ease-standard) both;
+		}
+
+		.shows {
+			animation: grow 0.4s 0.6s var(--ease-standard) both;
+			transform-box: fill-box;
+			transform-origin: center;
+		}
+	}
+
+	@keyframes run {
+		from {
+			stroke-dashoffset: 1;
+		}
+	}
+
+	@keyframes grow {
+		from {
+			transform: scale(0);
+		}
+	}
+
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+		margin: var(--space-4) 0 0;
+		padding: 0;
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.key li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.key i {
+		width: 0.875rem;
+		height: 0.875rem;
+		border-radius: 50%;
+		background: currentcolor;
+	}
+
+	.key .key-enters {
+		border: 3px solid var(--color-brand-black);
+		background: var(--color-brand-yellow);
+	}
+
+	article:not([hidden]) {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	article .label:not(:first-child) {
+		margin-top: var(--space-4);
+	}
+
+	h3 {
+		font-size: var(--text-2xl);
+	}
+
+	.cluster {
+		margin-top: var(--space-5);
+	}
+
+	.note {
+		margin-top: var(--space-5);
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+
+	@media (max-width: 1100px) {
+		.finder {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		}
+
+		.answers {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 680px) {
+		.finder {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: var(--space-10);
+		}
+
+		fieldset span {
+			padding-block: var(--space-3);
+		}
+	}
+</style>

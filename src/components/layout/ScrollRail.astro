@@ -2,7 +2,8 @@
 /* Line along the right edge that fills with the scroll of the whole page, so there is
    movement while a pinned section stands still. Every RailMark adds a branch at 45 degrees
    (the pitch in the logo) with the name and a short text of its section; a click goes there.
-   Pages without marks get only the line. Built by the script, so nothing shows without it. */
+   Pages without marks get only the line. Phones and tablets have no room beside the
+   content, so it is not shown there. Built by the script, so nothing shows without it. */
 const { lang = 'hr' } = Astro.props;
 const label = { hr: 'Dijelovi stranice', de: 'Abschnitte der Seite' }[lang];
 ---
@@ -227,20 +228,13 @@ const label = { hr: 'Dijelovi stranice', de: 'Abschnitte der Seite' }[lang];
 		color: var(--color-brand-yellow);
 	}
 
-	@media (min-width: 681px) {
-		.has-branches {
-			width: 1.5rem;
-		}
+	.has-branches {
+		width: 1.5rem;
 	}
 
-	/* Narrow gutter: short branches, too small to tap. */
-	@media (max-width: 680px) {
-		.rail :global(.branch) {
-			pointer-events: none;
-		}
-
-		.rail :global(svg) {
-			clip-path: inset(50% 0 -4px 50%);
+	@media (max-width: 900px) {
+		.rail {
+			display: none;
 		}
 	}
 
