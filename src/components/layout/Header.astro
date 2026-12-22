@@ -116,13 +116,22 @@ const current = (href) => (href === here ? 'page' : undefined);
 	const TOP = 24; // px from the top that still count as the top of the page
 	const AWAY = 160; // header stays until the page has gone this far
 
-	opener.addEventListener('click', () => menu.showModal());
+	/* Browsers move the focus into the menu and back. After a tap that would leave a frame around
+	   the button, so it is only shown when the menu is used with the keyboard (detail is 0). */
+	opener.addEventListener('click', ({ detail }) => {
+		menu.toggleAttribute('data-tapped', detail > 0);
+		menu.showModal();
+	});
+	menu.addEventListener('keydown', () => menu.removeAttribute('data-tapped'));
 	menu.querySelector('[data-menu-close]').addEventListener('click', () => menu.close());
 	/* Links to a section of the same page would otherwise leave the menu open. */
 	menu.addEventListener('click', (event) => {
 		if (event.target.closest('a[href*="#"]')) menu.close();
 	});
-	menu.addEventListener('close', () => opener.focus({ preventScroll: true }));
+	menu.addEventListener('close', () => {
+		if (menu.hasAttribute('data-tapped')) opener.blur();
+		else opener.focus({ preventScroll: true });
+	});
 
 	let last = window.scrollY;
 	let queued = false;
@@ -153,6 +162,7 @@ const current = (href) => (href === here ? 'page' : undefined);
 
 <style>
 	.header {
+		--color-focus: var(--color-accent);
 		--header-height: 5.5rem;
 		position: fixed;
 		z-index: var(--z-sticky);
@@ -275,6 +285,12 @@ const current = (href) => (href === here ? 'page' : undefined);
 		color: var(--color-accent);
 	}
 
+	/* Some browsers focus the menu itself instead of its button. */
+	.menu:focus-visible,
+	.menu[data-tapped] .toggle:focus-visible {
+		outline: none;
+	}
+
 	.sight {
 		position: relative;
 		display: grid;
@@ -351,6 +367,7 @@ const current = (href) => (href === here ? 'page' : undefined);
 	   later, so a yellow band leads the edge at 45 degrees, as in the page transitions.
 	   --edge is registered in transitions.css. */
 	.menu {
+		--color-focus: var(--color-accent);
 		--header-height: 5.5rem;
 		--edge: calc(100vw + 100vh + 2px);
 		position: fixed;
@@ -376,7 +393,8 @@ const current = (href) => (href === here ? 'page' : undefined);
 		height: 100%;
 		overflow-y: auto;
 		background: var(--color-brand-black);
-		clip-path: polygon(0 0, var(--edge) 0, calc(var(--edge) - 100vh) 100%, 0 100%);
+		/* A little past the edges, or the yellow below shows as a hairline around the menu. */
+		clip-path: polygon(-2px -2px, var(--edge) -2px, calc(var(--edge) - 100vh) calc(100% + 2px), -2px calc(100% + 2px));
 		overscroll-behavior: contain;
 	}
 

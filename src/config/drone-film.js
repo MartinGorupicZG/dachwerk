@@ -1,6 +1,7 @@
 /* Timing of src/assets/video/dron-termo.mp4: the drone shot, then the thermal camera.
    Seconds from CUT on count from the cut. Positions are percent of the picture. */
-export const CUT = 7.917;
+export const CUT = 7.916; // picture 190 of 335, at 24 a second
+export const DURATION = 13.958;
 
 /* The reticle visits two other warm places before it finds the target. */
 export const SEARCH = [

@@ -31,7 +31,7 @@
   --color-dark-surface: var(--color-brand-graphite);
   --color-text-on-dark: var(--color-white);
   --color-text-on-dark-muted: #c7c7c7;
-  --color-focus: #1769aa;
+  --color-focus: var(--color-brand-black); /* yellow on dark sections, see layout.css */
   --color-success: #216e45;
   --color-warning: #8a5700;
   --color-error: #b42318;
@@ -129,6 +129,7 @@
 /* Use this class on intentionally dark sections or components. */
 .theme-dark {
   color-scheme: dark;
+  --color-focus: var(--color-brand-yellow);
   --color-page: var(--color-brand-black);
   --color-surface: var(--color-brand-graphite);
   --color-surface-raised: #333333;

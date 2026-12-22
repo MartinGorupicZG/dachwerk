@@ -2,14 +2,14 @@
 import { Picture } from 'astro:assets';
 import ending from '../../assets/images/dron-termo-kraj.webp';
 import film from '../../assets/video/dron-termo.mp4';
-import filmSmall from '../../assets/video/dron-termo-mali.mp4';
+import frames from '../../assets/video/dron-termo-slicice.bin?url';
 import { inspections } from '../../config/site.js';
 import { inspectionContent } from '../../i18n/inspection.js';
 import { thermalContent, thermalReading } from '../../i18n/thermal.js';
 
 /* Stands in the slot of Services. A film of the drone and its thermal camera that runs
    with the scroll: the section holds the screen and the scroll moves the film forward and
-   back. The display over it is drawn here, so the text stays sharp and translated.
+   back. Phones and tablets get the film as pictures (film-frames.js). The display over it is drawn here, so the text stays sharp and translated.
    Without a script or with reduced motion the last picture stands in. */
 const { lang = 'hr' } = Astro.props;
 const t = thermalContent[lang];
@@ -38,7 +38,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 			data-frame
 			data-phase="found"
 			data-film={film}
-			data-film-small={filmSmall}
+			data-frames={frames}
 			data-status={JSON.stringify(t.status)}
 			data-reading={JSON.stringify(thermalReading)}
 			data-length={lines.join('').length}
@@ -47,6 +47,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 				<div class="picture">
 					<Picture src={ending} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[1280, ending.width]} sizes="max(100vw, 140svh)" loading="lazy" />
 					<video muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+					<canvas width="1280" height="720" aria-hidden="true"></canvas>
 					<span class="cut"></span>
 					<span class="reticle thermal-only"></span>
 				</div>
@@ -69,7 +70,8 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 </section>
 
 <script>
-	import { CUT, FOUND, LOCK, SEARCH, TRACK } from '../../config/drone-film.js';
+	import { CUT, DURATION, FOUND, LOCK, SEARCH, TRACK } from '../../config/drone-film.js';
+	import { loadFrames } from '../../utils/film-frames.js';
 	import { clamp } from '../../utils/scroll-progress.js';
 
 	const TYPING = 34; // characters per second
@@ -86,6 +88,8 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 	const status = JSON.parse(frame.dataset.status);
 	const reading = JSON.parse(frame.dataset.reading);
 	const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+	const touch = window.matchMedia('(pointer: coarse)').matches;
+	let film = null; // { duration, currentTime, seek } once there is a picture to show
 	const mix = (a, b, share) => a + (b - a) * share;
 	const ease = (share) => 1 - (1 - clamp(share)) ** 3;
 
@@ -108,14 +112,14 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 
 	/* Everything follows the picture that is shown, not the scroll, so it never runs ahead. */
 	const draw = () => {
-		const time = video.currentTime;
+		const time = film.currentTime;
 		const thermal = time - CUT;
 		const phase = thermal < 0 ? 'flight' : thermal < LOCK + MOVE ? 'search' : thermal < FOUND ? 'lock' : 'found';
 		const line = status[phase] ?? status.lock;
 		const since = phase === 'flight' ? time - 0.6 : phase === 'search' ? thermal : thermal - LOCK - MOVE;
 		const [x, y, size] = reticle(thermal);
 		const descent = clamp((thermal - 1.2) / 3.7) ** 2;
-		const end = video.duration && time >= video.duration - 0.05;
+		const end = time >= film.duration - 0.05;
 
 		frame.dataset.phase = phase;
 		statusLine.textContent = line.slice(0, Math.max(0, Math.floor(since * TYPING)));
@@ -137,55 +141,61 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 	const wanted = () => {
 		const { top, height } = section.getBoundingClientRect();
 		const progress = clamp(-top / Math.max(1, height - window.innerHeight));
-		return clamp(progress / (1 - HOLD)) * video.duration;
+		return clamp(progress / (1 - HOLD)) * film.duration;
 	};
 
 	/* A finger moves the page in uneven steps; the film follows them softly. The mouse wheel
 	   is already smoothed for the whole page. */
-	const follow = window.matchMedia('(pointer: coarse)').matches ? 0.3 : 1;
+	const follow = touch ? 0.3 : 1;
 	let shown = null;
 
-	/* One seek at a time: a new one starts when the browser has shown the last. */
-	let ready = false; // the film has a picture to show
 	let running = false;
 	const step = () => {
 		if (!running) return;
 		shown = shown === null ? wanted() : mix(shown, wanted(), follow);
 		const time = shown;
-		if (!video.seeking && Math.abs(video.currentTime - time) > 0.02) video.currentTime = time;
+		film.seek(time);
 		draw();
 		requestAnimationFrame(step);
 	};
 
-	/* The small film has a key frame every 3 frames, so phones reach any moment at once, and it
-	   is loaded whole: jumping about must not wait for the network. If that fails, the last
-	   picture stays. */
-	const load = async () => {
-		const wide = frame.clientWidth * window.devicePixelRatio > 1280 && !navigator.connection?.saveData;
-		video.preload = 'auto';
-		if (wide) video.src = frame.dataset.film;
-		else {
-			try {
-				const response = await fetch(frame.dataset.filmSmall);
-				if (!response.ok) return;
-				video.src = URL.createObjectURL(await response.blob());
-			} catch {
-				return;
-			}
-		}
-		/* Some phones load and show no picture until the film has played once. */
-		video.play().then(() => video.pause(), () => {});
+	const start = (loaded) => {
+		film = loaded;
+		toggle();
 	};
 
-	video.addEventListener(
-		'loadeddata',
-		() => {
-			ready = true;
-			frame.classList.add('is-running');
-			toggle();
-		},
-		{ once: true },
-	);
+	const loadVideo = () => {
+		video.addEventListener(
+			'loadeddata',
+			() => {
+				frame.classList.add('has-video');
+				start({
+					duration: video.duration,
+					get currentTime() {
+						return video.currentTime;
+					},
+					/* One seek at a time: a new one starts when the browser has shown the last. */
+					seek(time) {
+						if (!video.seeking && Math.abs(video.currentTime - time) > 0.02) video.currentTime = time;
+					},
+				});
+			},
+			{ once: true },
+		);
+		video.preload = 'auto';
+		video.src = frame.dataset.film;
+	};
+
+	const load = async () => {
+		if (!touch && !navigator.connection?.saveData) return loadVideo();
+		try {
+			const loaded = await loadFrames(frame.dataset.frames, frame.querySelector('canvas'), DURATION);
+			frame.classList.add('has-frames');
+			start(loaded);
+		} catch (error) {
+			console.warn(error); // the last picture stays
+		}
+	};
 
 	new IntersectionObserver(([entry], observer) => {
 		if (!entry.isIntersecting || !motion.matches) return;
@@ -196,7 +206,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 	/* The loop runs only while the section is on the screen. */
 	let visible = false;
 	function toggle() {
-		const next = visible && ready && motion.matches;
+		const next = visible && film !== null && motion.matches;
 		if (next === running) return;
 		running = next;
 		shown = null;
@@ -302,6 +312,7 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 
 	.picture :global(img),
 	video,
+	canvas,
 	.cut {
 		position: absolute;
 		inset: 0;
@@ -310,11 +321,13 @@ const typed = lines.map((text, i) => ({ text, from: lines.slice(0, i).join('').l
 		object-fit: cover;
 	}
 
-	video {
+	video,
+	canvas {
 		visibility: hidden;
 	}
 
-	.is-running video {
+	.has-video video,
+	.has-frames canvas {
 		visibility: visible;
 	}
 
